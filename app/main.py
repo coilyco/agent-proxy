@@ -27,7 +27,7 @@ from mcp.server.transport_security import TransportSecuritySettings
 from prometheus_client import CONTENT_TYPE_LATEST
 
 from . import resilience, systemone, upstream
-from .analysis import PromptPairingError, apply_context_budget
+from .analysis import PromptPairingError, apply_context_budget, count_tokens
 from .body_capture import BodyCaptureError, CaptureReason, CaptureStatus, ModelBodyCapture
 from .config import get_settings
 from .embeddings import (
@@ -37,7 +37,7 @@ from .embeddings import (
     render_response as render_embedding_response,
     settled_refusal,
 )
-from .models import RouteUnavailable, list_tags, resolve
+from .models import LogicalModel, RouteUnavailable, list_routes, list_tags, resolve
 from .skill_use import ingest_skill_use_source
 from .obs import (
     HEALTH_TRACE_EXCLUDED_URLS,
@@ -427,14 +427,59 @@ def _rate_limited(logical_model: str) -> JSONResponse | None:
     return response
 
 
-def _error_body(message: str, err_type: str) -> dict[str, Any]:
-    return {"error": {"message": message, "type": err_type}}
+def _error_body(message: str, err_type: str, code: str | None = None) -> dict[str, Any]:
+    error: dict[str, Any] = {"message": message, "type": err_type}
+    if code:
+        error["code"] = code
+    return {"error": error}
 
 
-def _error(status: int, message: str, err_type: str) -> JSONResponse:
+def _error(status: int, message: str, err_type: str, code: str | None = None) -> JSONResponse:
     record_error(err_type)
     record_response_status(status)
-    return JSONResponse(status_code=status, content=_error_body(message, err_type))
+    return JSONResponse(status_code=status, content=_error_body(message, err_type, code))
+
+
+def _tool_tokens(model: LogicalModel, tools: Any) -> int:
+    """Tokens the tool schemas take on a local route, where they share the window."""
+    if not model.local or not tools:
+        return 0
+    return count_tokens(json.dumps(tools, separators=(",", ":")))
+
+
+def _context_window_exceeded(
+    model: LogicalModel, prompt_tokens: int, tool_tokens: int = 0
+) -> JSONResponse | None:
+    """Refuse a prompt a local route would truncate, instead of answering it wrong.
+
+    Ollama cuts a prompt past ``num_ctx`` to about half the window and still
+    returns 200 (COI-3824). The wording follows OpenAI's
+    ``context_length_exceeded`` so harnesses that compact on it keep working.
+    See docs/proxy-num-ctx.md.
+    """
+    limit = model.max_prompt_tokens
+    total = prompt_tokens + tool_tokens
+    if limit is None or total <= limit:
+        return None
+    log.warning(
+        "request.context_window_exceeded",
+        logical_model=model.name,
+        prompt_tokens=total,
+        max_prompt_tokens=limit,
+        context_window=model.num_ctx,
+    )
+    tools_note = f", {tool_tokens} of them tool schemas" if tool_tokens else ""
+    return _error(
+        400,
+        f"This model's maximum context length is {model.num_ctx} tokens, and Agent Proxy "
+        f"keeps {model.num_ctx - limit} of them for the reply, so a prompt may use at most "
+        f"{limit} tokens. However, your messages resulted in {total} tokens "
+        f"(estimated{tools_note}) after trimming older turns. Route {model.name} would "
+        f"have truncated the prompt silently, so it was not sent. Please reduce the "
+        f"length of the messages.",
+        "invalid_request_error",
+        "context_length_exceeded",
+    )
 
 
 # The caller's own budget, in milliseconds. It may only shorten the configured
@@ -652,14 +697,20 @@ def _mark_cancelled_span(span: Any | None, event: str) -> None:
 @app.get("/v1/models")
 async def list_models() -> dict[str, Any]:
     created = int(time.time())
-    tags = await list_tags()
-    return {
-        "object": "list",
-        "data": [
-            {"id": tag, "object": "model", "created": created, "owned_by": "agent-proxy"}
-            for tag in tags
-        ],
-    }
+    data = []
+    for tag, route in await list_routes():
+        entry: dict[str, Any] = {
+            "id": tag,
+            "object": "model",
+            "created": created,
+            "owned_by": "agent-proxy",
+            # Harnesses budget against these (COI-3824). Null means unknown.
+            "context_window": route.context_window if route is not None else None,
+        }
+        if route is not None and route.max_prompt_tokens is not None:
+            entry["max_prompt_tokens"] = route.max_prompt_tokens
+        data.append(entry)
+    return {"object": "list", "data": data}
 
 
 def _merge_stream_tool_calls(
@@ -1203,18 +1254,21 @@ async def _chat_completions(
 
     settings = get_settings()
     deadline = request_deadline(_caller_deadline_ms(headers))
+    tool_tokens = _tool_tokens(model, tools)
     try:
         messages, prompt_tokens, _trimmed = apply_context_budget(
             model.name,
             messages,
             model.num_ctx,
-            settings.num_ctx_headroom,
+            settings.num_ctx_headroom + tool_tokens,
             model.context_bound_by,
         )
     except PromptPairingError as exc:
         # Locally detected and locally named, rather than an opaque upstream
         # 400 three retries later (issue #113).
         return _error(400, str(exc), "invalid_request_error")
+    if overflow := _context_window_exceeded(model, prompt_tokens, tool_tokens):
+        return overflow
     llm_prompt_tokens.labels(logical_model=model.name).observe(prompt_tokens)
     trace_extra = _request_trace_extra(headers, body.get("metadata"))
     request_id = (
@@ -1866,6 +1920,8 @@ async def _completions(body: dict[str, Any], headers) -> Response:
         settings.num_ctx_headroom,
         model.context_bound_by,
     )
+    if overflow := _context_window_exceeded(model, prompt_tokens):
+        return overflow
     llm_prompt_tokens.labels(logical_model=model.name).observe(prompt_tokens)
     trace_extra = _request_trace_extra(headers, body.get("metadata"))
     request_id = (

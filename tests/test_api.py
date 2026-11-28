@@ -1486,3 +1486,155 @@ def test_reasoning_effort_none_reaches_the_route_as_think_off(client, monkeypatc
     assert "think" not in off
     # Only "none" maps. Other levels keep today's behavior rather than guess.
     assert "reasoning_effort" not in high
+
+
+# --- local context window (COI-3824) ---------------------------------------- #
+
+# qwen3:8b advertises 40960, under the 49152 ceiling, so its num_ctx is 39936
+# and a prompt may use 38912 of it with the default 1024-token headroom.
+_QWEN8_WINDOW = 40960 - 1024
+_QWEN8_MAX_PROMPT = _QWEN8_WINDOW - 1024
+
+
+def _prompt_of(tokens: int) -> list[dict[str, str]]:
+    """One user message whose estimated size is exactly ``tokens``."""
+    from app.analysis import count_message_tokens
+
+    # "word" encodes as one cl100k token per repetition after the first.
+    content = " word" * (tokens - 4)
+    messages = [{"role": "user", "content": content}]
+    assert count_message_tokens(messages) == tokens
+    return messages
+
+
+def _dispatch_recorder(monkeypatch) -> list[object]:
+    dispatched: list[object] = []
+
+    async def recording_chat(
+        backend, num_ctx, messages, *, tools=None, tool_policy=None, options=None, span_attrs=None
+    ):
+        dispatched.append(messages)
+        return UpstreamResult(model=backend.ollama_tag, content="ok", prompt_eval_count=42)
+
+    monkeypatch.setattr(upstream, "chat", recording_chat)
+    return dispatched
+
+
+def test_prompt_over_a_local_window_is_rejected_before_dispatch(client, monkeypatch):
+    dispatched = _dispatch_recorder(monkeypatch)
+
+    response = client.post(
+        "/v1/chat/completions",
+        json={"model": "qwen3:8b", "messages": _prompt_of(_QWEN8_MAX_PROMPT + 1)},
+    )
+
+    assert response.status_code == 400
+    error = response.json()["error"]
+    assert error["type"] == "invalid_request_error"
+    assert error["code"] == "context_length_exceeded"
+    assert f"maximum context length is {_QWEN8_WINDOW} tokens" in error["message"]
+    assert f"at most {_QWEN8_MAX_PROMPT} tokens" in error["message"]
+    assert f"resulted in {_QWEN8_MAX_PROMPT + 1} tokens" in error["message"]
+    assert dispatched == []
+
+
+def test_prompt_just_under_a_local_window_is_dispatched(client, monkeypatch):
+    dispatched = _dispatch_recorder(monkeypatch)
+
+    response = client.post(
+        "/v1/chat/completions",
+        json={"model": "qwen3:8b", "messages": _prompt_of(_QWEN8_MAX_PROMPT)},
+    )
+
+    assert response.status_code == 200
+    assert len(dispatched) == 1
+
+
+def test_streamed_prompt_over_a_local_window_is_rejected(client, monkeypatch):
+    dispatched = _dispatch_recorder(monkeypatch)
+
+    response = client.post(
+        "/v1/chat/completions",
+        json={
+            "model": "qwen3:8b",
+            "stream": True,
+            "messages": _prompt_of(_QWEN8_MAX_PROMPT + 1),
+        },
+    )
+
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "context_length_exceeded"
+    assert dispatched == []
+
+
+def test_tool_schemas_count_against_a_local_window(client, monkeypatch):
+    dispatched = _dispatch_recorder(monkeypatch)
+    tools = [
+        {
+            "type": "function",
+            "function": {"name": "read", "description": "word " * 2000, "parameters": {}},
+        }
+    ]
+
+    response = client.post(
+        "/v1/chat/completions",
+        json={"model": "qwen3:8b", "messages": _prompt_of(_QWEN8_MAX_PROMPT), "tools": tools},
+    )
+
+    assert response.status_code == 400
+    assert "tool schemas" in response.json()["error"]["message"]
+    assert dispatched == []
+
+
+def test_text_completion_over_a_local_window_is_rejected(client, monkeypatch):
+    dispatched = _dispatch_recorder(monkeypatch)
+
+    response = client.post(
+        "/v1/completions",
+        json={"model": "qwen3:8b", "prompt": " word" * (_QWEN8_MAX_PROMPT + 10)},
+    )
+
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "context_length_exceeded"
+    assert dispatched == []
+
+
+def test_hosted_route_passes_an_over_long_prompt_through(client, monkeypatch):
+    """A hosted provider owns its own window and reports its own error."""
+    dispatched = _dispatch_recorder(monkeypatch)
+    hosted = Route(
+        key="chat/hosted",
+        upstream_alias="chat/hosted",
+        direct=None,
+        context_window=40960,
+    )
+    settings = models.get_settings()
+    monkeypatch.setattr(settings, "route_upstream_mode", "litellm")
+    monkeypatch.setattr(
+        settings,
+        "backends_json",
+        '[{"name": "litellm", "url": "http://litellm:4000", "dialect": "openai"}]',
+    )
+    monkeypatch.setattr(
+        models,
+        "get_route_registry",
+        lambda: RouteRegistry(routes={hosted.key: hosted}, source={}),
+    )
+
+    response = client.post(
+        "/v1/chat/completions",
+        json={"model": "chat/hosted", "messages": _prompt_of(60000)},
+    )
+
+    assert response.status_code == 200
+    assert len(dispatched) == 1
+
+
+def test_model_listing_exposes_each_local_window(client):
+    data = client.get("/v1/models").json()
+    by_id = {m["id"]: m for m in data["data"]}
+
+    assert by_id["qwen3:8b"]["context_window"] == _QWEN8_WINDOW
+    assert by_id["qwen3:8b"]["max_prompt_tokens"] == _QWEN8_MAX_PROMPT
+    # 262144 advertised, capped at the 49152 VRAM ceiling.
+    assert by_id["qwen3:4b"]["context_window"] == 49152 - 1024
