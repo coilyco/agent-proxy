@@ -104,3 +104,13 @@ Logical key and upstream mode are trace, log, and metric dimensions. Physical
 identity remains restricted backend telemetry. Logical routes are not appended
 to messages or prompts. Body-safe LiteLLM metadata remains outside
 model-visible context.
+
+## Reasoning off (COI-3817)
+
+A caller's `reasoning_effort: "none"` becomes Ollama's top-level `think: false`.
+A direct Ollama backend always gets it, and Ollama rejects only a truthy `think`.
+Behind LiteLLM the proxy sends `reasoning_effort: "none"` only when the route's
+`direct` target and every `readiness_targets` entry has runtime `ollama`, since
+`ollama_chat` maps it to `think: false` (read at LiteLLM v1.92.0). A hosted route
+gets nothing, because `drop_params: false` would fail the call, so it runs with
+reasoning on. Other levels, and `/v1/completions` through LiteLLM, are dropped.

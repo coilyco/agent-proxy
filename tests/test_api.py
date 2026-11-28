@@ -1425,3 +1425,64 @@ def test_an_ollama_tool_call_without_an_id_still_gets_one(client, monkeypatch):
     call = response.json()["choices"][0]["message"]["tool_calls"][0]
     assert call["id"].startswith("call_")
     assert json.loads(call["function"]["arguments"]) == {"city": "Paris"}
+
+
+def test_reasoning_effort_none_reaches_the_route_as_think_off(client, monkeypatch):
+    """COI-3817: the 17x23 probe on evaluation/qwen3-8-27b kept reasoning on."""
+    settings = models.get_settings()
+    monkeypatch.setattr(settings, "route_upstream_mode", "litellm")
+    monkeypatch.setattr(
+        settings,
+        "backends_json",
+        json.dumps([{"name": "litellm", "url": "http://litellm:4000", "dialect": "openai"}]),
+    )
+    monkeypatch.setattr(models, "get_route_registry", _registry)
+
+    async def fake_tower_catalog(_base_url):
+        return {"ornith:35b": 65536}, True
+
+    captured = []
+
+    async def fake_chat(
+        backend, num_ctx, messages, *, tools=None, tool_policy=None, options=None, span_attrs=None
+    ):
+        captured.append(
+            upstream._chat_body(
+                backend,
+                num_ctx,
+                messages,
+                stream=False,
+                tools=tools,
+                options=options,
+                span_attrs=None,
+            )
+        )
+        return UpstreamResult(model=backend.ollama_tag, content="391")
+
+    monkeypatch.setattr(models, "_ollama_catalog", fake_tower_catalog)
+    monkeypatch.setattr(upstream, "chat", fake_chat)
+    request = {
+        "model": "sirens-echo/default",
+        "messages": [{"role": "user", "content": "17*23"}],
+    }
+
+    assert client.post("/v1/chat/completions", json=request).status_code == 200
+    assert (
+        client.post(
+            "/v1/chat/completions", json={**request, "reasoning_effort": "none"}
+        ).status_code
+        == 200
+    )
+    assert (
+        client.post(
+            "/v1/chat/completions", json={**request, "reasoning_effort": "high"}
+        ).status_code
+        == 200
+    )
+
+    unset, off, high = captured
+    assert "reasoning_effort" not in unset
+    assert off["reasoning_effort"] == "none"
+    assert "think" not in off
+    # Only "none" maps. Other levels keep today's behavior rather than guess.
+    assert "reasoning_effort" not in high

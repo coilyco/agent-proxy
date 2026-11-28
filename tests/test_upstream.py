@@ -1,5 +1,6 @@
 """num_ctx injection and OpenAI<->ollama translation (leg 04 step 2)."""
 
+import dataclasses
 import json
 
 import pytest
@@ -497,3 +498,54 @@ def test_seed_lands_under_options_for_ollama_and_top_level_for_openai(backend, o
     assert "seed" not in ollama_body
     assert openai_body["seed"] == 7
     assert "options" not in openai_body
+
+
+def _think_body(backend, options):
+    return upstream._chat_body(
+        backend, 1024, [], stream=False, tools=None, options=options, span_attrs=None
+    )
+
+
+def test_reasoning_off_is_top_level_think_for_ollama(backend):
+    """COI-3817: Ollama reads think beside messages, never under options."""
+    body = _think_body(backend, {"temperature": 0.0, upstream.THINK_OPTION: False})
+
+    assert body["think"] is False
+    assert "think" not in body["options"]
+    assert body["options"]["temperature"] == 0.0
+
+
+def test_reasoning_off_reaches_an_ollama_served_gateway(openai_backend):
+    gateway = dataclasses.replace(openai_backend, ollama_served=True)
+    body = _think_body(gateway, {upstream.THINK_OPTION: False})
+
+    assert body["reasoning_effort"] == "none"
+    assert "think" not in body
+
+
+def test_reasoning_off_is_left_out_for_a_hosted_gateway(openai_backend):
+    """A provider that may reject the field never sees it, and the call still goes."""
+    body = _think_body(openai_backend, {"seed": 3, upstream.THINK_OPTION: False})
+
+    assert "reasoning_effort" not in body
+    assert "think" not in body
+    assert body["seed"] == 3
+
+
+def test_split_think_leaves_the_callers_options_intact():
+    options = {"seed": 1, upstream.THINK_OPTION: False}
+    rest, think = upstream._split_think(options)
+
+    assert think is False
+    assert rest == {"seed": 1}
+    assert options == {"seed": 1, upstream.THINK_OPTION: False}
+
+
+async def test_generate_turns_reasoning_off_on_ollama(monkeypatch, backend):
+    fake = _CapturingClient({"model": "m", "response": "ok", "done": True})
+    monkeypatch.setattr(upstream, "get_client", lambda: fake)
+
+    await upstream.generate(backend, 1024, "hi", options={upstream.THINK_OPTION: False})
+
+    assert fake.last_body["think"] is False
+    assert "think" not in fake.last_body["options"]

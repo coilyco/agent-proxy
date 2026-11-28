@@ -4,7 +4,6 @@ Part of [proxy](proxy.md).
 
 ## Request path
 
-
 A governed client sends an OpenAI-shaped request carrying a Deploy-owned
 `<namespace>/<alias>` key as `model`. The proxy:
 
@@ -59,11 +58,12 @@ wants the full resilience guarantee uses the non-streaming path.
 ## Request parameters that reach the backend
 
 `messages`, `tools`, `tool_choice`, `parallel_tool_calls`, `temperature`,
-`top_p`, `max_tokens`, `stop`, and `seed` are forwarded. Everything else in the
-body is dropped, `response_format` included.
+`top_p`, `max_tokens`, `stop`, `seed`, and `reasoning_effort: "none"` are
+forwarded. Everything else in the body is dropped, `response_format` included.
 
 The sampling four plus `seed` ride the internal `options` dict, which lands
 under `options` for an ollama backend and at the top level for an OpenAI one.
+`reasoning_effort: "none"` rides it as `think: false`. See [route registry](route-registry.md).
 `tool_choice` and `parallel_tool_calls` ride a `ToolPolicy` beside `tools`, and
 a later OpenAI tool-contract field arrives there rather than as another
 parameter through nine signatures.

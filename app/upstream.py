@@ -336,6 +336,35 @@ def _inject_options(
     return opts
 
 
+# Ollama's think is a top-level request field, not a sampling option, so it is
+# lifted out of options before either dialect's body is shaped.
+THINK_OPTION = "think"
+
+
+def _split_think(options: dict[str, Any] | None) -> tuple[dict[str, Any] | None, Any]:
+    """Return ``(options without think, think)``, never mutating the caller's dict."""
+    if not options or THINK_OPTION not in options:
+        return options, None
+    rest = dict(options)
+    return rest, rest.pop(THINK_OPTION)
+
+
+def _apply_think(body: dict[str, Any], backend: Backend, think: Any) -> None:
+    """Turn reasoning off where the backend can honor it, and send nothing where not.
+
+    Ollama takes ``think: false`` on any model. An OpenAI-dialect gateway gets
+    ``reasoning_effort: "none"`` only for a route Ollama serves, which LiteLLM's
+    ``ollama_chat`` maps back to ``think: false``. A hosted provider behind the
+    same gateway may reject the field, so it never sees it.
+    """
+    if think is None:
+        return
+    if backend.dialect == "ollama":
+        body[THINK_OPTION] = think
+    elif think is False and backend.ollama_served:
+        body["reasoning_effort"] = "none"
+
+
 def _openai_options(options: dict[str, Any] | None) -> dict[str, Any]:
     """Translate the proxy's Ollama-shaped sampling options back to OpenAI."""
     mapped = dict(options or {})
@@ -374,6 +403,7 @@ def _chat_body(
     span_attrs: dict[str, Any] | None,
 ) -> dict[str, Any]:
     """Shape one request while preserving Agent Proxy's safe-context policy."""
+    options, think = _split_think(options)
     body: dict[str, Any] = {
         "model": backend.ollama_tag,
         "messages": messages,
@@ -397,6 +427,7 @@ def _chat_body(
             body["num_ctx"] = num_ctx
         if metadata := _gateway_metadata(span_attrs):
             body["metadata"] = metadata
+    _apply_think(body, backend, think)
     if tools:
         body["tools"] = tools
         # Ollama's /api/chat has neither field and ignores an unknown key, so
@@ -809,6 +840,7 @@ async def generate(
     options: dict[str, Any] | None = None,
 ) -> UpstreamResult:
     """Non-streaming native ``/api/generate`` for the ``/v1/completions`` surface."""
+    options, think = _split_think(options)
     body: dict[str, Any] = {"model": backend.ollama_tag, "prompt": prompt, "stream": False}
     if backend.dialect == "ollama":
         if backend.injects_num_ctx:
@@ -821,6 +853,10 @@ async def generate(
         if backend.injects_num_ctx:
             body["num_ctx"] = num_ctx
         path = "/v1/completions"
+    # LiteLLM's text-completion path is unread for this field, so only a direct
+    # Ollama backend gets it here.
+    if backend.dialect == "ollama":
+        _apply_think(body, backend, think)
     try:
         resp = await get_client().post(
             f"{backend.url}{path}",
