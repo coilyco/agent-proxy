@@ -26,6 +26,14 @@ The larger litellm-as-core re-core that supersedes this routing layer entirely
 is tracked in `coilyco-bridge/agentic-os-hardware#25` and is compatible with this
 phase-1 change.
 
+### A prompt past a local window is refused (COI-3824)
+
+Ollama cuts a prompt longer than its loaded `num_ctx` to about half the window and answers the rest with HTTP 200 and `finish_reason=length` (measured on `evaluation/qwen3-8-27b`: every prompt past 48128 processed exactly 24,066 tokens and answered wrong). The budget guard trims older turns first. A prompt that still overflows, always the case for one large turn, gets a **400** on a local route before dispatch, with `code: context_length_exceeded` and OpenAI's wording ("maximum context length is N tokens ... your messages resulted in M tokens"), so harnesses that compact on that error keep working.
+
+* The limit is `num_ctx - PROXY_NUM_CTX_HEADROOM`, so the reply keeps its headroom. The size is the tiktoken `cl100k_base` estimate, `tools` schemas included, since Ollama renders them into the same prompt.
+* A hosted route is unchanged: its provider owns the window and reports its own error.
+* `/v1/models` carries `context_window` per route (the loaded `num_ctx` when local, the declared window or `null` when hosted) and `max_prompt_tokens` for a local route.
+
 ### The OLLAMA_NUM_PARALLEL coupling (issue #33)
 
 The `num_ctx` the proxy injects is the model's **total** context. ollama then

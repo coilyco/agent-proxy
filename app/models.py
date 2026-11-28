@@ -50,6 +50,19 @@ class LogicalModel:
     # Which of the four bounds produced ``num_ctx`` (issue #115). ``num_ctx`` of
     # 0 means no local bound applies and the provider is the only authority.
     context_bound_by: str = BOUND_BY_VRAM_CEILING
+    # Ollama silently cuts a prompt past a local route's ``num_ctx``, so the proxy
+    # refuses one itself (COI-3824). A hosted provider reports its own limit.
+    local: bool = False
+    # The window a caller budgets against, from /v1/models. ``None`` when no
+    # number is known rather than an invented one.
+    context_window: int | None = None
+
+    @property
+    def max_prompt_tokens(self) -> int | None:
+        """The largest prompt a local route accepts, leaving the reply headroom."""
+        if not self.local or self.num_ctx <= 0:
+            return None
+        return max(self.num_ctx - get_settings().num_ctx_headroom, 1)
 
     @property
     def primary(self) -> Backend:
@@ -290,6 +303,8 @@ async def resolve(tag: str) -> LogicalModel | None:
         backends=_backends_for_model(tag),
         upstream_mode="direct",
         context_bound_by=bound_by,
+        local=True,
+        context_window=num_ctx or None,
     )
 
 
@@ -300,6 +315,17 @@ async def list_tags() -> list[str]:
         return registry.listed_keys()
     tags, _ok = await _catalog(_primary_base_url())
     return sorted(tags.keys())
+
+
+async def list_routes() -> list[tuple[str, LogicalModel | None]]:
+    """Every listed key with its resolved route, ``None`` where it cannot resolve."""
+    out: list[tuple[str, LogicalModel | None]] = []
+    for tag in await list_tags():
+        try:
+            out.append((tag, await resolve(tag)))
+        except RouteUnavailable:
+            out.append((tag, None))
+    return out
 
 
 class RouteUnavailable(ValueError):
@@ -354,6 +380,8 @@ async def _resolve_route(route: Route) -> LogicalModel:
         ),
         upstream_mode=settings.route_upstream_mode,
         context_bound_by=bound_by,
+        local=local,
+        context_window=(num_ctx or None) if local else context_length,
     )
 
 
