@@ -411,3 +411,31 @@ async def test_hosted_request_carries_no_num_ctx(monkeypatch):
     await upstream.chat(model.primary, model.num_ctx, messages=[])
 
     assert "num_ctx" not in fake.last_body
+
+
+async def test_reasoning_off_reaches_litellm_only_for_an_all_ollama_route(monkeypatch):
+    """COI-3817: LiteLLM's ollama_chat honors reasoning_effort, a hosted provider may not."""
+    _litellm_settings(monkeypatch)
+
+    async def fake_tower_catalog(_base_url):
+        return {"ornith:35b": 65536}, True
+
+    monkeypatch.setattr(models, "_ollama_catalog", fake_tower_catalog)
+
+    monkeypatch.setattr(models, "get_route_registry", _logical_registry)
+    assert (await models.resolve("sirens-echo/default")).primary.ollama_served is True
+
+    monkeypatch.setattr(models, "get_route_registry", _hosted_registry)
+    assert (await models.resolve("sirens-echo/deepseek")).primary.ollama_served is False
+
+    def hosted_fallback() -> RouteRegistry:
+        route = Route(
+            key="sirens-echo/default",
+            upstream_alias="sirens-echo/default",
+            direct=DirectTarget("ornith:35b", "ollama"),
+            readiness_targets=(DirectTarget("gpt-oss-120b", "llama.cpp"),),
+        )
+        return RouteRegistry(routes={route.key: route}, source={})
+
+    monkeypatch.setattr(models, "get_route_registry", hosted_fallback)
+    assert (await models.resolve("sirens-echo/default")).primary.ollama_served is False

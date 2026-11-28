@@ -255,6 +255,10 @@ def _options_from_openai(body: dict[str, Any]) -> dict[str, Any]:
     # docs/proxy-request-path.md.
     if (v := body.get("seed")) is not None:
         opts["seed"] = v
+    # Rides as Ollama's top-level think, which upstream lifts out of options.
+    # Only "none" maps. See docs/proxy-request-path.md.
+    if body.get("reasoning_effort") == "none":
+        opts[upstream.THINK_OPTION] = False
     return opts
 
 

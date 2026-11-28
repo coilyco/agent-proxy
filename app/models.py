@@ -27,6 +27,9 @@ class Backend:
     num_parallel: int = 1
     # Capacity state at dispatch (#109). Docs: docs/backend-catalog.md.
     regime: str = "unknown"
+    # An OpenAI-dialect gateway whose route Ollama serves, so it can carry
+    # reasoning_effort "none" through. See docs/proxy-request-path.md.
+    ollama_served: bool = False
 
 
 # What bounded a route's prompt budget, so the trim log never has to be guessed at.
@@ -148,7 +151,9 @@ def _primary_base_url() -> str:
     return _backend_specs()[0]["url"].rstrip("/")
 
 
-def _backends_for_model(upstream_model: str, *, injects_num_ctx: bool = True) -> list[Backend]:
+def _backends_for_model(
+    upstream_model: str, *, injects_num_ctx: bool = True, ollama_served: bool = False
+) -> list[Backend]:
     """Stamp the resolved upstream model onto every transport target.
 
     ``injects_num_ctx=False`` suppresses the ``num_ctx`` extension for a route
@@ -173,6 +178,7 @@ def _backends_for_model(upstream_model: str, *, injects_num_ctx: bool = True) ->
                 timeout=spec.get("timeout"),
                 num_parallel=int(spec.get("num_parallel", default_parallel) or 1),
                 regime=str(spec.get("regime") or default_regime),
+                ollama_served=ollama_served,
             )
         )
     return out
@@ -300,6 +306,16 @@ class RouteUnavailable(ValueError):
     """A known route cannot run through the selected upstream mode."""
 
 
+def _ollama_served(route: Route) -> bool:
+    """Whether every model this route can land on is an Ollama one.
+
+    Readiness targets name the fallbacks too, so a route that can fall back to a
+    hosted provider stays out: that provider may reject a field Ollama accepts.
+    """
+    targets = [route.direct, *route.readiness_targets] if route.direct else []
+    return bool(targets) and all(t.runtime == "ollama" for t in targets)
+
+
 async def _resolve_route(route: Route) -> LogicalModel:
     settings = get_settings()
     specs = _backend_specs()
@@ -333,7 +349,9 @@ async def _resolve_route(route: Route) -> LogicalModel:
     return LogicalModel(
         name=route.key,
         num_ctx=num_ctx,
-        backends=_backends_for_model(upstream_model, injects_num_ctx=local),
+        backends=_backends_for_model(
+            upstream_model, injects_num_ctx=local, ollama_served=_ollama_served(route)
+        ),
         upstream_mode=settings.route_upstream_mode,
         context_bound_by=bound_by,
     )
