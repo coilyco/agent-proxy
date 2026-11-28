@@ -1491,9 +1491,10 @@ def test_reasoning_effort_none_reaches_the_route_as_think_off(client, monkeypatc
 # --- local context window (COI-3824) ---------------------------------------- #
 
 # qwen3:8b advertises 40960, under the 49152 ceiling, so its num_ctx is 39936
-# and a prompt may use 38912 of it with the default 1024-token headroom.
+# and a prompt may use 38912 of it. Scaled by the default 1.12, 34742 cl100k fit.
 _QWEN8_WINDOW = 40960 - 1024
 _QWEN8_MAX_PROMPT = _QWEN8_WINDOW - 1024
+_QWEN8_CL100K_BUDGET = _QWEN8_MAX_PROMPT * 1000 // 1120
 
 
 def _prompt_of(tokens: int) -> list[dict[str, str]]:
@@ -1525,7 +1526,7 @@ def test_prompt_over_a_local_window_is_rejected_before_dispatch(client, monkeypa
 
     response = client.post(
         "/v1/chat/completions",
-        json={"model": "qwen3:8b", "messages": _prompt_of(_QWEN8_MAX_PROMPT + 1)},
+        json={"model": "qwen3:8b", "messages": _prompt_of(_QWEN8_CL100K_BUDGET + 1)},
     )
 
     assert response.status_code == 400
@@ -1535,6 +1536,7 @@ def test_prompt_over_a_local_window_is_rejected_before_dispatch(client, monkeypa
     assert f"maximum context length is {_QWEN8_WINDOW} tokens" in error["message"]
     assert f"at most {_QWEN8_MAX_PROMPT} tokens" in error["message"]
     assert f"resulted in {_QWEN8_MAX_PROMPT + 1} tokens" in error["message"]
+    assert f"{_QWEN8_CL100K_BUDGET + 1} cl100k tokens x 1.12" in error["message"]
     assert dispatched == []
 
 
@@ -1543,7 +1545,7 @@ def test_prompt_just_under_a_local_window_is_dispatched(client, monkeypatch):
 
     response = client.post(
         "/v1/chat/completions",
-        json={"model": "qwen3:8b", "messages": _prompt_of(_QWEN8_MAX_PROMPT)},
+        json={"model": "qwen3:8b", "messages": _prompt_of(_QWEN8_CL100K_BUDGET)},
     )
 
     assert response.status_code == 200
@@ -1558,7 +1560,7 @@ def test_streamed_prompt_over_a_local_window_is_rejected(client, monkeypatch):
         json={
             "model": "qwen3:8b",
             "stream": True,
-            "messages": _prompt_of(_QWEN8_MAX_PROMPT + 1),
+            "messages": _prompt_of(_QWEN8_CL100K_BUDGET + 1),
         },
     )
 
@@ -1578,7 +1580,7 @@ def test_tool_schemas_count_against_a_local_window(client, monkeypatch):
 
     response = client.post(
         "/v1/chat/completions",
-        json={"model": "qwen3:8b", "messages": _prompt_of(_QWEN8_MAX_PROMPT), "tools": tools},
+        json={"model": "qwen3:8b", "messages": _prompt_of(_QWEN8_CL100K_BUDGET), "tools": tools},
     )
 
     assert response.status_code == 400
@@ -1591,7 +1593,7 @@ def test_text_completion_over_a_local_window_is_rejected(client, monkeypatch):
 
     response = client.post(
         "/v1/completions",
-        json={"model": "qwen3:8b", "prompt": " word" * (_QWEN8_MAX_PROMPT + 10)},
+        json={"model": "qwen3:8b", "prompt": " word" * (_QWEN8_CL100K_BUDGET + 10)},
     )
 
     assert response.status_code == 400
@@ -1638,3 +1640,71 @@ def test_model_listing_exposes_each_local_window(client):
     assert by_id["qwen3:8b"]["max_prompt_tokens"] == _QWEN8_MAX_PROMPT
     # 262144 advertised, capped at the 49152 VRAM ceiling.
     assert by_id["qwen3:4b"]["context_window"] == 49152 - 1024
+
+
+# COI-3809 probes through evaluation/qwen3-8-27b: (cl100k, Qwen's own prompt_eval_count,
+# intact). Source: housecast PR #7, results/probes/tokenizer-check.txt.
+_QWEN_PROBES = [
+    (10381, 11337, True),
+    (20721, 22617, True),
+    (31061, 33897, True),
+    (41445, 45225, True),
+    (42149, 45993, True),
+    (42853, 46761, True),
+    (43337, 47289, True),
+    (43777, 47769, True),
+    (44085, 48105, False),
+    (44437, 24066, False),
+    (51785, 24066, False),
+]
+
+
+def test_gate_refuses_every_measured_qwen_prompt_that_overflowed():
+    """The cl100k gate must trip below the real window on Qwen's own counts (COI-3824)."""
+    route = models.LogicalModel(name="evaluation/qwen3-8-27b", num_ctx=48128, local=True)
+    limit = route.max_prompt_tokens
+    assert limit == 47104
+
+    for cl100k, _qwen, intact in _QWEN_PROBES:
+        refused = route.estimate_prompt_tokens(cl100k) > limit
+        if not intact:
+            assert refused, f"cl100k {cl100k} truncated silently and must be refused"
+    for cl100k, qwen, intact in _QWEN_PROBES:
+        if intact:
+            assert (
+                route.estimate_prompt_tokens(cl100k) >= qwen
+            ), f"cl100k {cl100k} estimates below Qwen's real {qwen}"
+    # The smallest prompts that still answered are not refused.
+    assert route.estimate_prompt_tokens(41445) <= limit
+
+
+def test_ollama_overflow_refusal_reaches_the_caller_as_context_length_exceeded(client, monkeypatch):
+    """Ollama, told shift=false, counts in Qwen's own tokenizer and says no."""
+
+    async def ollama_refuses(
+        backend, num_ctx, messages, *, tools=None, tool_policy=None, options=None, span_attrs=None
+    ):
+        raise upstream.UpstreamStatusError(
+            "ollama: Client error '400 Bad Request'",
+            status_code=400,
+            body=json.dumps(
+                {
+                    "error": "the prompt is longer than the context length currently "
+                    "available to the model; shorten the prompt, adjust the context "
+                    "length in settings, or use a model with a longer context length"
+                }
+            ),
+        )
+
+    monkeypatch.setattr(upstream, "chat", ollama_refuses)
+
+    response = client.post(
+        "/v1/chat/completions",
+        json={"model": "qwen3:8b", "messages": [{"role": "user", "content": "hi"}]},
+    )
+
+    assert response.status_code == 400
+    error = response.json()["error"]
+    assert error["code"] == "context_length_exceeded"
+    assert error["type"] == "invalid_request_error"
+    assert "longer than the context length" in error["message"]

@@ -549,3 +549,20 @@ async def test_generate_turns_reasoning_off_on_ollama(monkeypatch, backend):
 
     assert fake.last_body["think"] is False
     assert "think" not in fake.last_body["options"]
+
+
+def test_local_ollama_request_refuses_rather_than_shifts(backend, openai_backend):
+    """shift=false makes Ollama refuse an overflow instead of halving it (COI-3824)."""
+    local = upstream._chat_body(
+        backend, 1024, [], stream=False, tools=None, options=None, span_attrs=None
+    )
+    no_window = upstream._chat_body(
+        backend, 0, [], stream=False, tools=None, options=None, span_attrs=None
+    )
+    gateway = upstream._chat_body(
+        openai_backend, 1024, [], stream=False, tools=None, options=None, span_attrs=None
+    )
+
+    assert local["shift"] is False
+    assert "shift" not in no_window
+    assert "shift" not in gateway

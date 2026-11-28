@@ -30,7 +30,8 @@ phase-1 change.
 
 Ollama cuts a prompt longer than its loaded `num_ctx` to about half the window and answers the rest with HTTP 200 and `finish_reason=length` (measured on `evaluation/qwen3-8-27b`: every prompt past 48128 processed exactly 24,066 tokens and answered wrong). The budget guard trims older turns first. A prompt that still overflows, always the case for one large turn, gets a **400** on a local route before dispatch, with `code: context_length_exceeded` and OpenAI's wording ("maximum context length is N tokens ... your messages resulted in M tokens"), so harnesses that compact on that error keep working.
 
-* The limit is `num_ctx - PROXY_NUM_CTX_HEADROOM`, so the reply keeps its headroom. The size is the tiktoken `cl100k_base` estimate, `tools` schemas included, since Ollama renders them into the same prompt.
+* The limit is `num_ctx - PROXY_NUM_CTX_HEADROOM`, so the reply keeps its headroom. The size is the tiktoken `cl100k_base` count, `tools` schemas included, times `PROXY_LOCAL_TOKEN_ESTIMATE_FACTOR` (default 1.12), because Qwen counted 9.1 to 9.2% more than cl100k on the COI-3809 probes. Unscaled, the gate let 48.1k-to-51.4k-token prompts truncate. 1.12 is Jev's pick over 1.10, 1.15 and 1.20 (probabilities 0.20, 0.30, 0.16, confidence 0.12), measured on one English filler only.
+* Behind the estimate, a local Ollama request carries `shift: false`, so Ollama counts the rendered prompt in the model's own tokenizer and answers 400 instead of keeping `num_ctx - (num_ctx - num_keep) / 2` tokens. The proxy passes that 400 on with `code: context_length_exceeded`. A reply that reaches the window end now stops with `length` instead of shifting.
 * A hosted route is unchanged: its provider owns the window and reports its own error.
 * `/v1/models` carries `context_window` per route (the loaded `num_ctx` when local, the declared window or `null` when hosted) and `max_prompt_tokens` for a local route.
 

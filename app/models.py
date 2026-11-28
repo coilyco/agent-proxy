@@ -64,6 +64,20 @@ class LogicalModel:
             return None
         return max(self.num_ctx - get_settings().num_ctx_headroom, 1)
 
+    def estimate_prompt_tokens(self, cl100k_tokens: int) -> int:
+        """Scale a tiktoken count to this route's own tokenizer, rounding up."""
+        if not self.local:
+            return cl100k_tokens
+        return -(-cl100k_tokens * round(get_settings().local_token_estimate_factor * 1000) // 1000)
+
+    def cl100k_prompt_budget(self) -> int | None:
+        """``max_prompt_tokens`` in tiktoken units, the scale the trim guard counts in."""
+        limit = self.max_prompt_tokens
+        if limit is None:
+            return None
+        factor_milli = round(get_settings().local_token_estimate_factor * 1000)
+        return limit * 1000 // factor_milli
+
     @property
     def primary(self) -> Backend:
         return self.backends[0]
