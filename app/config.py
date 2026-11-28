@@ -101,6 +101,10 @@ class Settings(BaseSettings):
     # Context-budget headroom reserved for the completion (leg 04 step 5).
     num_ctx_headroom: int = Field(default=1024)
 
+    # How much a local model's tokenizer counts over tiktoken cl100k (COI-3824).
+    # Measured and chosen: docs/proxy-num-ctx.md.
+    local_token_estimate_factor: float = Field(default=1.12, ge=1.0)
+
     # VRAM-safe upper bound on the injected num_ctx, local routes only (#32, #115).
     # Derivation: docs/context-budget-per-model.md.
     num_ctx_ceiling: int = Field(default=49152)

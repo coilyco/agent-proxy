@@ -447,6 +447,14 @@ def _tool_tokens(model: LogicalModel, tools: Any) -> int:
     return count_tokens(json.dumps(tools, separators=(",", ":")))
 
 
+def _budget_headroom(model: LogicalModel, tool_tokens: int) -> int:
+    """The trim guard's headroom, so a local prompt fits once scaled to its tokenizer."""
+    budget = model.cl100k_prompt_budget()
+    if budget is None:
+        return get_settings().num_ctx_headroom
+    return model.num_ctx - (budget - tool_tokens)
+
+
 def _context_window_exceeded(
     model: LogicalModel, prompt_tokens: int, tool_tokens: int = 0
 ) -> JSONResponse | None:
@@ -458,7 +466,7 @@ def _context_window_exceeded(
     See docs/proxy-num-ctx.md.
     """
     limit = model.max_prompt_tokens
-    total = prompt_tokens + tool_tokens
+    total = model.estimate_prompt_tokens(prompt_tokens + tool_tokens)
     if limit is None or total <= limit:
         return None
     log.warning(
@@ -468,13 +476,15 @@ def _context_window_exceeded(
         max_prompt_tokens=limit,
         context_window=model.num_ctx,
     )
-    tools_note = f", {tool_tokens} of them tool schemas" if tool_tokens else ""
+    factor = get_settings().local_token_estimate_factor
+    tools_note = ", tool schemas included" if tool_tokens else ""
     return _error(
         400,
         f"This model's maximum context length is {model.num_ctx} tokens, and Agent Proxy "
         f"keeps {model.num_ctx - limit} of them for the reply, so a prompt may use at most "
         f"{limit} tokens. However, your messages resulted in {total} tokens "
-        f"(estimated{tools_note}) after trimming older turns. Route {model.name} would "
+        f"(estimated as {prompt_tokens + tool_tokens} cl100k tokens x {factor}{tools_note}) "
+        f"after trimming older turns. Route {model.name} would "
         f"have truncated the prompt silently, so it was not sent. Please reduce the "
         f"length of the messages.",
         "invalid_request_error",
@@ -528,6 +538,10 @@ def _caller_deadline_ms(headers) -> float | None:
     return None
 
 
+# What Ollama answers to a prompt past num_ctx once ``shift`` is false (COI-3824).
+_OLLAMA_PROMPT_TOO_LONG = "the prompt is longer than the context length"
+
+
 def _upstream_rejection_body(exc: UpstreamRequestRejected) -> dict[str, Any]:
     """Pass the upstream's own verdict through instead of synthesizing a 502.
 
@@ -541,6 +555,17 @@ def _upstream_rejection_body(exc: UpstreamRequestRejected) -> dict[str, Any]:
         parsed = json.loads(exc.body)
     except (json.JSONDecodeError, TypeError):
         parsed = None
+    upstream_error = parsed.get("error") if isinstance(parsed, dict) else None
+    if isinstance(upstream_error, str) and _OLLAMA_PROMPT_TOO_LONG in upstream_error:
+        # Ollama's own tokenizer caught what the estimate missed. docs/proxy-num-ctx.md.
+        return {
+            "error": {
+                "message": f"Ollama refused the prompt: {upstream_error}",
+                "type": "invalid_request_error",
+                "code": "context_length_exceeded",
+                "upstream_status": exc.status_code,
+            }
+        }
     if isinstance(parsed, dict) and isinstance(parsed.get("error"), dict):
         return {"error": {**parsed["error"], "upstream_status": exc.status_code}}
     body: dict[str, Any] = {"message": str(exc), "type": "invalid_request_error"}
@@ -1252,7 +1277,6 @@ async def _chat_completions(
     options = _options_from_openai(body)
     stream = bool(body.get("stream", False))
 
-    settings = get_settings()
     deadline = request_deadline(_caller_deadline_ms(headers))
     tool_tokens = _tool_tokens(model, tools)
     try:
@@ -1260,7 +1284,7 @@ async def _chat_completions(
             model.name,
             messages,
             model.num_ctx,
-            settings.num_ctx_headroom + tool_tokens,
+            _budget_headroom(model, tool_tokens),
             model.context_bound_by,
         )
     except PromptPairingError as exc:
@@ -1912,12 +1936,11 @@ async def _completions(body: dict[str, Any], headers) -> Response:
     messages = [{"role": "user", "content": prompt}]
     options = _options_from_openai(body)
 
-    settings = get_settings()
     messages, prompt_tokens, _trimmed = apply_context_budget(
         model.name,
         messages,
         model.num_ctx,
-        settings.num_ctx_headroom,
+        _budget_headroom(model, 0),
         model.context_bound_by,
     )
     if overflow := _context_window_exceeded(model, prompt_tokens):

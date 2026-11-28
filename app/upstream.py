@@ -415,6 +415,7 @@ def _chat_body(
     if backend.dialect == "ollama":
         if inject:
             body["options"] = _inject_options(options, num_ctx, backend.num_parallel)
+            body["shift"] = False
         elif options:
             body["options"] = dict(options)
     else:
@@ -845,6 +846,7 @@ async def generate(
     if backend.dialect == "ollama":
         if backend.injects_num_ctx:
             body["options"] = _inject_options(options, num_ctx, backend.num_parallel)
+            body["shift"] = False
         elif options:
             body["options"] = dict(options)
         path = "/api/generate"
