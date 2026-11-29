@@ -80,7 +80,7 @@ bodies that were never captured or are outside the selected access tier.
 
 ## Session usage
 
-The aterm client shows a context-token count per seat. A seat whose model
+The treehouse client shows a context-token count per seat. A seat whose model
 endpoint is Agent Proxy writes no transcript that reports usage, so the proxy
 holds its count. `GET /v1/sessions/usage?id=<session>&id=<session>` answers
 `agent-proxy.session-usage.v1`, with `sessions` keyed by id.
