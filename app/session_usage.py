@@ -1,4 +1,4 @@
-"""Per-session context usage, read by the aterm context-token meter.
+"""Per-session context usage, read by the treehouse context-token meter.
 
 The proxy already maps ``x-agent-session-id`` to ``agent.session_id`` on every
 request. This keeps one small rollup per session so a client can ask how full a

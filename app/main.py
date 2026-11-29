@@ -219,7 +219,7 @@ async def readyz(namespace: str, alias: str) -> JSONResponse:
 
 @app.get("/v1/sessions/usage")
 async def session_usage(ids: list[str] = Query(default=[], alias="id")) -> JSONResponse:
-    """Context usage per aterm session id, for the ids the proxy has seen (docs/operational-views.md)."""
+    """Context usage per treehouse session id, for the ids the proxy has seen (docs/operational-views.md)."""
     if len(ids) > MAX_IDS_PER_READ:
         return JSONResponse(
             status_code=400,
