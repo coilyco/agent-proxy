@@ -40,6 +40,7 @@ echo "==> building ${image_name}:${sha}"
 docker build --pull --label "org.opencontainers.image.source=${source_url}" -t "${image}" .
 
 echo "==> publishing ${image_name}:${sha}"
+"${IMAGE_SCAN:?the publish lane needs the image secret scan}" local "${image}"
 docker push "${image}"
 
 echo "published ${image_name}:${sha}"
