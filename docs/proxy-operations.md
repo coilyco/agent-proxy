@@ -100,6 +100,9 @@ Sentry carries three things, all off when no DSN is configured:
   traced, and a caller that already decided to sample or not (`sentry-trace`
   header) wins. Past quota Sentry drops spans without billing, so lower the rate
   only if the Sentry usage page shows spans heading toward 5M a month.
+  A caller that sends only W3C `traceparent` (Sirens Echo) joins its own trace id
+  too, so one turn is one Sentry trace. Its sampled flag is ignored, so the rate
+  still applies, and applies to all of one trace's requests alike.
 * **Logs** - error-level structlog lines only, sent as the event name plus
   the allowlisted fields in `SENTRY_LOG_ATTRIBUTES`. Free-text fields such as
   `error` stay in the local JSON log, and stdlib records never reach Sentry Logs.
