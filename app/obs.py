@@ -258,6 +258,11 @@ SENTRY_LOG_ATTRIBUTES = frozenset(
         "backend",
         "trace_id",
         "span_id",
+        # Ledger-gap lines: a type name, an event kind and running totals.
+        "error_class",
+        "event_type",
+        "dropped",
+        "failed",
     }
 )
 _LOG_EVENT_NAME = re.compile(r"[a-z0-9_.-]+")

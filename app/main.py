@@ -683,7 +683,8 @@ def _emit_trajectory_event(event: TrajectoryEvent) -> bool:
     accepted = _trajectory_emitter.emit_nowait(event.model_dump(mode="json", exclude_none=True))
     if not accepted:
         record_error("trajectory_event_dropped")
-        log.warning(
+        # A ledger gap: error level is what reaches Sentry Logs.
+        log.error(
             "trajectory.event.dropped",
             event_type=event.event_type,
             dropped=_trajectory_emitter.dropped,
