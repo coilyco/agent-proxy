@@ -1,4 +1,4 @@
-"""Per-session context usage for the treehouse meter (docs/operational-views.md)."""
+"""Per-session context usage for the treehouse meter (docs/session-usage.md)."""
 
 import pytest
 

@@ -95,4 +95,4 @@ The contract is implemented by `app.trajectory`, exported for non-Python
 consumers as `schemas/trajectory-event-v1.schema.json`, and exercised by the
 shared fixtures under `tests/fixtures/trajectory/`. Compatibility and producer
 or consumer use are documented in
-[`trajectory-schema-package.md`](trajectory-materialization.md).
+the committed JSON Schema.
