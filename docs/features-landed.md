@@ -15,7 +15,7 @@ Part of [FEATURES](FEATURES.md).
   evaluation aliases hide physical backends from governed clients, route
   aliases through LiteLLM, and fail closed when direct rollback cannot serve a runtime. See
   [route-registry.md](route-registry.md).
-- **Per-session context usage** - landed - `GET /v1/sessions/usage?id=...` reports a seat's context tokens per `x-agent-session-id`. See [operational-views.md](operational-views.md).
+- **Per-session context usage** - landed - `GET /v1/sessions/usage?id=...` reports a seat's context tokens per `x-agent-session-id`. See [session-usage.md](session-usage.md).
 - **Backend-derived context safety** - landed - safe `num_ctx` derivation and injection, `OLLAMA_NUM_PARALLEL` compensation, context-budget trimming, a 400 for a prompt a local route would truncate, `context_window` in `/v1/models`, and loud truncation detection.
 - **Current gateway resilience** - landed - bounded in-memory queue and workers, queue backpressure, structural response validation, retry with backoff, fallback chains, and per-backend circuit breakers.
 - **Operational evidence** - landed - trace-correlated structured JSON logs, Prometheus metrics, OpenTelemetry traces, closed-set SigNoz exception events for every handled runtime failure under a bounded 13-code taxonomy with stage tags, Sentry crashes, traces and error logs, request spans, and Ollama final-response token plus phase-duration measurements for streaming and non-streaming requests.
@@ -46,12 +46,6 @@ Part of [FEATURES](FEATURES.md).
   provider that reports nothing distinguishable from a measured cache miss. It
   does not inject cache breakpoints or own a caching policy. See
   [proxy-prompt-cache.md](proxy-prompt-cache.md).
-- **Trajectory ingestion adapters** - landed - cold-path adapters map an
-  immutable agent-compose manifest and public-safe decision trace into actor,
-  artifact, and observation events, and cli-guard audit rows into action, policy,
-  and execution events with hashed specgen policy evidence. None copies the
-  opaque context tree, retains sensitive argv, diagnostics, paths, or hosts, or
-  grants execution authority. See [trajectory-ingestion.md](trajectory-ingestion.md).
 - **Runtime and delivery checks** - landed - SSM-backed configuration, local
   `/healthz`, metrics-only non-generating route readiness, `/metrics`,
   daemonless boot probing, container probing, and a reliability harness. Route
@@ -61,12 +55,8 @@ Part of [FEATURES](FEATURES.md).
   proven. See [readiness.md](readiness.md).
 
 - **Versioned trajectory schema package** - landed - Pydantic producer and consumer validation, stable canonical serialization, compatibility fixtures, and a committed JSON Schema implement contract v1. Durable intake is the separate landed retention capability below.
-- **Append-only trajectory retention** - landed - an internal cold-path API validates and idempotently commits raw contract-v1 envelopes to SQLite, retains duplicate and quarantine receipts, blocks mutation with database triggers, and replays into fresh consumers. A bounded emitter keeps storage waits off the model hot path.
+- **Append-only trajectory retention** - landed - a bounded store validates and idempotently commits raw contract-v1 envelopes to SQLite, retains duplicate and quarantine receipts, blocks mutation with database triggers, and replays into fresh consumers. A bounded emitter keeps storage waits off the model hot path.
 - **Request lifecycle trajectory emission** - landed - an opt-in hot-path tap
   offers metadata-only model actions and terminal execution outcomes to the
   bounded emitter without waiting for storage or retaining request and response
   bodies. Deployment enablement remains planned with durable storage.
-- **Episode and trajectory materialization** - landed - deterministic connected-component assembly preserves every correlation dimension, orders events, exposes partial and late state, records retries, fallbacks, and human interventions, and appends content-hashed derived revisions.
-- **Evaluation and annotation records** - landed - automatic evaluations, verifiers, human annotations, and interventions join to stable trajectories with immutable evidence, supersession, disagreement, late-arrival, replay, redaction, and access-tier semantics.
-- **Versioned dataset exports** - landed - SFT, preference, verifier, reward, and held-out evaluation schemas produce write-once manifests with source provenance, content hashes, deterministic trajectory-level splits, reproducibility, and opt-in restricted body references.
-- **Operational and governance views** - landed - internal reliability, cost and latency, policy, evaluation, harness-fit, and skill-fit query contracts join durable trajectories to OTLP context, enforce access tiers, publish freshness and reconstruction limits, and provide evidence-only Ward dossier inputs. The read-only `agent-proxy-query` helper filters and joins those views for repository-owned investigation, harness-fit, and skill-use skills. Skill-fit preserves skill identity through materialization and keeps selection claims and observed use as separate facts.

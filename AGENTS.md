@@ -19,7 +19,7 @@ The aosh build documents remain evidence for the delivered reliability behavior.
 
 ## Project shape
 
-- **`app/`** - the service. Request path, resilience policy, upstream clients, body capture, and the `app/trajectory/` package for storage, materialization, evaluation, and export.
+- **`app/`** - the service. Request path, resilience policy, upstream clients, body capture, and the `app/trajectory/` package for the event contract and storage.
 - **`docs/`** - the design and contract documents listed above.
 - **`tests/`** - pytest suites mirroring the `app/` modules.
 - **`scripts/`** - tracked programs invoked by workflows and `just` recipes, never inlined into a workflow step.
@@ -27,10 +27,10 @@ The aosh build documents remain evidence for the delivered reliability behavior.
 ## Repo boundaries
 
 - LiteLLM owns provider integration, routing, retries, fallbacks, keys, budgets, and inference cost accounting after parity is accepted.
-- Agent Proxy owns identity, policy, correlation, context safety, cheap structural detection, event emission, ingestion, durable raw retention, replay, trajectory assembly, evaluation joins, and dataset materialization.
+- Agent Proxy owns identity, policy, correlation, context safety, cheap structural detection, event emission, ingestion, durable raw retention, and replay.
 - Agent Proxy holds no authorization, execution, lifecycle, recovery, or governance authority, and must not become an execution authority.
 - SigNoz and OTLP are operational evidence surfaces. They are not the sole durable trajectory store.
-- Keep expensive processing, materialization, evaluation, and export work off the latency-sensitive model request path.
+- Keep expensive processing off the latency-sensitive model request path.
 
 ## Commands
 

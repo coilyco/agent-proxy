@@ -55,22 +55,6 @@ schema *ARGS:
 litellm-parity *ARGS:
     @uv run python scripts/litellm_parity.py "$@"
 
-# Prove a durable trajectory ledger through online backup and replay.
-trajectory-evidence *ARGS:
-    @uv run python scripts/trajectory_evidence.py "$@"
-
-# Read and filter governed trajectory evidence through Agent Proxy.
-trajectory-query *ARGS:
-    @uv run agent-proxy-query "$@"
-
-# Ingest one verified agent-compose bundle into the durable trajectory store.
-ingest-agent-compose *ARGS:
-    @uv run python scripts/ingest_agent_compose.py "$@"
-
-# Ingest cli-guard audit rows and specgen policy evidence.
-ingest-guard-data *ARGS:
-    @uv run python scripts/ingest_guard_data.py "$@"
-
 # Build the image and assert it boots + serves the three endpoints (needs a Docker daemon).
 test-container *ARGS:
     @bash ./test-container.sh "$@"

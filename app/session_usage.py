@@ -38,7 +38,7 @@ class SessionUsage:
     input_tokens: int = 0
     output_tokens: int = 0
     # Latest reported prompt plus completion, what the next prompt starts from.
-    # Zero means nothing reported yet. See docs/operational-views.md.
+    # Zero means nothing reported yet. See docs/session-usage.md.
     context_tokens: int = 0
 
     def view(self) -> dict[str, Any]:

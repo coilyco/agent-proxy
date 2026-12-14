@@ -22,7 +22,7 @@ Heavy data processing stays off the latency-sensitive request path.
   structural detectors, and asynchronous event emission. It never blocks on
   storage.
 - **Cold path** owns ingestion, normalization, durable raw retention, replay,
-  trajectory assembly, evaluation joins, and dataset materialization.
+  and trajectory retention.
 
 Around it, **LiteLLM** will own provider protocols, routing, retry, fallback,
 keys, budgets, and cost accounting. Agent Proxy supplies evidence and never
@@ -63,8 +63,8 @@ keys, and the SigNoz viewing flow are in
    gateway, either direct tower access or authenticated standalone LiteLLM.
 4. Agent Proxy returns the normalized response and emits bounded request
    evidence.
-5. Cold-path workers durably ingest and materialize that evidence, never
-   blocking the response.
+5. A bounded emitter can retain that evidence durably, never blocking the
+   response.
 
 ## What exists today
 
@@ -77,10 +77,7 @@ loading model weights.
 
 On the evidence side: an executable trajectory contract with producer and
 consumer validation, append-only SQLite ingestion with idempotent receipts and
-replay, deterministic episode reconstruction with provenance and content hashes,
-immutable evaluation and annotation records with supersession semantics, and
-reproducible dataset exports with write-once manifests and trajectory-level
-leakage prevention.
+and replay.
 
 [docs/FEATURES.md](docs/FEATURES.md) is the complete current inventory, and
 planned v2 components are marked planned there rather than implied here.
@@ -101,8 +98,7 @@ clone to get the pre-commit and pre-push gates. `PROXY_HOST`, `PROXY_PORT`, and
 
 `just test-container` needs a Docker daemon and probes `/healthz`, `/v1/models`,
 and `/metrics` against the built image. `just boot-probe` is the daemonless
-equivalent. `just trajectory-query --help` reads governed evidence without
-mutating anything.
+equivalent.
 
 The MCP endpoint and remote connector setup are in [docs/mcp.md](docs/mcp.md). A
 deployment must allowlist its public hostname with `PROXY_MCP_ALLOWED_HOSTS` and
