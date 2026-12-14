@@ -25,6 +25,7 @@ from mcp.server.fastmcp import FastMCP
 from mcp.server.fastmcp.exceptions import ToolError
 from mcp.server.transport_security import TransportSecuritySettings
 from prometheus_client import CONTENT_TYPE_LATEST
+from starlette.types import Receive, Scope, Send
 
 from . import resilience, systemone, upstream
 from .analysis import PromptPairingError, apply_context_budget, count_tokens
@@ -60,6 +61,7 @@ from .obs import (
     record_prompt_cache_usage,
     record_response_status,
     tag_sentry_with_trace,
+    with_sentry_trace_header,
 )
 from .ratelimit import get_rate_limiter
 from .readiness import UnknownRoute, check_route_readiness
@@ -156,7 +158,15 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             await upstream.aclose()
 
 
-app = FastAPI(title="agent-proxy", lifespan=lifespan)
+class _AgentProxyApp(FastAPI):
+    """Bridges W3C trace context to Sentry's header. It has to be ``__call__``:
+    Sentry patches ``Starlette.__call__``, which runs ahead of all middleware."""
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        await super().__call__(with_sentry_trace_header(scope), receive, send)
+
+
+app = _AgentProxyApp(title="agent-proxy", lifespan=lifespan)
 app.include_router(trajectory_router)
 
 

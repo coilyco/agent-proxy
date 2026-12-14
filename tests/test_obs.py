@@ -634,6 +634,52 @@ def test_a_failed_agent_proxy_request_is_a_sentry_trace_and_an_error_log(
     assert secret not in json.dumps([sentry_capture.transactions, sentry_capture.logs])
 
 
+_TRACE_ID = "2ab39743be74204c96f0b1d3b8679761"
+_SPAN_ID = "acaf8c0aa727bb6b"
+_TRACEPARENT = f"00-{_TRACE_ID}-{_SPAN_ID}-01"
+
+
+@pytest.mark.parametrize("path", ["/v1/chat/completions", "/v1/systemone"])
+def test_a_traceparent_caller_and_the_proxy_share_one_sentry_trace(
+    sentry_capture, monkeypatch, app_client, path
+):
+    """COI-2304: Echo sends ``traceparent`` alone, and Sentry split the turn in two."""
+    import sentry_sdk
+
+    from app.main import app
+
+    monkeypatch.setattr(app, "middleware_stack", None)
+    for _ in range(2):
+        app_client.post(path, json={}, headers={"traceparent": _TRACEPARENT})
+    sentry_sdk.flush()
+
+    traces = [t["contexts"]["trace"] for t in sentry_capture.transactions]
+    assert [t["trace_id"] for t in traces] == [_TRACE_ID, _TRACE_ID]
+    assert [t["parent_span_id"] for t in traces] == [_SPAN_ID, _SPAN_ID]
+
+
+def test_a_sentry_trace_header_wins_over_traceparent():
+    headers = [(b"traceparent", _TRACEPARENT.encode()), (b"sentry-trace", b"theirs")]
+    scope = {"type": "http", "headers": headers}
+    assert obs.with_sentry_trace_header(scope) is scope
+
+
+@pytest.mark.parametrize(
+    "traceparent",
+    ["", "nonsense", f"00-{'0' * 32}-{_SPAN_ID}-01", f"00-{_TRACE_ID}-{'0' * 16}-01"],
+)
+def test_an_unreadable_traceparent_is_left_alone(traceparent):
+    scope = {"type": "http", "headers": [(b"traceparent", traceparent.encode("latin-1"))]}
+    assert obs.with_sentry_trace_header(scope) is scope
+
+
+def test_the_w3c_sampled_flag_does_not_override_the_sample_rate():
+    scope = {"type": "http", "headers": [(b"traceparent", _TRACEPARENT.encode())]}
+    headers = dict(obs.with_sentry_trace_header(scope)["headers"])
+    assert headers[b"sentry-trace"] == f"{_TRACE_ID}-{_SPAN_ID}".encode()
+    assert b"sentry-trace" not in dict(scope["headers"])
+
+
 def test_sentry_traces_every_request_by_default():
     from app.config import Settings
 

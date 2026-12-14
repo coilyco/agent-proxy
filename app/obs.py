@@ -645,6 +645,36 @@ def _active_trace_id() -> str | None:
     return f"{span_context.trace_id:032x}" if span_context.is_valid else None
 
 
+def with_sentry_trace_header(scope: MutableMapping[str, Any]) -> MutableMapping[str, Any]:
+    """Give a W3C-only caller's request the ``sentry-trace`` header Sentry reads.
+
+    The SDK continues a trace from ``sentry-trace`` alone, so a caller sending
+    ``traceparent`` (Sirens Echo, any OTel client) started a second trace here.
+    The W3C sampled flag is left off: it is the caller's OTel decision, and passing
+    it on would take ``PROXY_SENTRY_TRACES_SAMPLE_RATE`` out of the loop.
+    """
+    if scope.get("type") != "http":
+        return scope
+    headers = list(scope.get("headers") or [])
+    by_name = {name.lower(): value for name, value in headers}
+    if b"sentry-trace" in by_name or b"traceparent" not in by_name:
+        return scope
+    try:
+        from opentelemetry import trace
+        from opentelemetry.context import Context
+        from opentelemetry.trace.propagation.tracecontext import TraceContextTextMapPropagator
+
+        carrier = {"traceparent": by_name[b"traceparent"].decode("latin-1")}
+        context = TraceContextTextMapPropagator().extract(carrier, context=Context())
+        parent = trace.get_current_span(context).get_span_context()
+    except Exception:
+        return scope
+    if not parent.is_valid:
+        return scope
+    value = f"{parent.trace_id:032x}-{parent.span_id:016x}".encode("ascii")
+    return {**scope, "headers": [*headers, (b"sentry-trace", value)]}
+
+
 def tag_sentry_with_trace(span: Any, _scope: Any = None) -> None:
     """Server request hook: put the trace id on this request's Sentry scope while
     the server span is open. Starlette's error middleware captures a crash after
@@ -667,7 +697,7 @@ def _sentry_before_send(event: Event, _hint: dict[str, Any]) -> Event | None:
     if isinstance(url, str) and _is_health_path(url):
         return None
     # So a Sentry issue opens the OTel trace it came from. Sentry's own trace id
-    # is a different one.
+    # differs when the caller sent no trace context.
     if (trace_id := _active_trace_id()) is not None:
         event.setdefault("tags", {})["trace_id"] = trace_id
     return event
