@@ -69,17 +69,17 @@ a later OpenAI tool-contract field arrives there rather than as another
 parameter through nine signatures.
 
 **A tool constraint an ollama backend cannot apply is a 400, not a silent
-drop.** `/api/chat` has neither field and ignores an unknown top-level key, so
-forwarding either one produces a run that completes, reads as constrained, and
-measured something else. An evaluation harness asking a model to call a tool
-would score its own dropped constraint as the model declining. `tool_choice:
-"auto"` is ollama's own behavior and passes. The check runs when any backend on
-the route's chain speaks the ollama dialect, because a fallback serves the same
-request.
+drop.** `/api/chat` has neither field and ignores an unknown key, so forwarding
+one gives a run that reads as constrained and measured something else. An
+evaluation harness would score its own dropped constraint as the model
+declining. `tool_choice: "auto"` is ollama's own behavior and passes. The check
+runs when any backend on the route's chain speaks ollama, because a fallback
+serves the same request.
 
-A tool call keeps the id its backend issued and gets a synthesized one only when
-the backend issued none, which is every ollama call. Both the streaming and
-non-streaming paths agree on this.
+A tool call keeps the id its backend issued, or gets a synthesized one when it
+issued none (every ollama call), streaming or not. A past call's `arguments`
+string (the OpenAI shape) reaches ollama decoded, since `/api/chat` answers a
+string with 400. One that is not a JSON object passes unchanged.
 
 ## Endpoints
 

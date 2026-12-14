@@ -391,6 +391,36 @@ class ToolPolicy:
         return self.choice is None and self.parallel is None
 
 
+def _object_arguments(arguments: str) -> Any:
+    """One OpenAI argument string as the object it encodes, else unchanged."""
+    try:
+        decoded = json.loads(arguments or "{}")
+    except json.JSONDecodeError:
+        return arguments
+    return decoded if isinstance(decoded, dict) else arguments
+
+
+def _ollama_messages(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Messages with tool-call arguments as objects, the only shape /api/chat takes.
+
+    Copies what it changes: capture and an OpenAI-dialect fallback still read the
+    caller's strings. See docs/proxy-request-path.md.
+    """
+    shaped = []
+    for message in messages:
+        if calls := message.get("tool_calls"):
+            rewritten = []
+            for call in calls:
+                function = call.get("function") or {}
+                if isinstance(arguments := function.get("arguments"), str):
+                    function = {**function, "arguments": _object_arguments(arguments)}
+                    call = {**call, "function": function}
+                rewritten.append(call)
+            message = {**message, "tool_calls": rewritten}
+        shaped.append(message)
+    return shaped
+
+
 def _chat_body(
     backend: Backend,
     num_ctx: int,
@@ -406,7 +436,7 @@ def _chat_body(
     options, think = _split_think(options)
     body: dict[str, Any] = {
         "model": backend.ollama_tag,
-        "messages": messages,
+        "messages": _ollama_messages(messages) if backend.dialect == "ollama" else messages,
         "stream": stream,
     }
     # A non-positive num_ctx means no locally-derived window applies, so there is

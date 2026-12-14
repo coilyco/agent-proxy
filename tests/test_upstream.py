@@ -566,3 +566,48 @@ def test_local_ollama_request_refuses_rather_than_shifts(backend, openai_backend
     assert local["shift"] is False
     assert "shift" not in no_window
     assert "shift" not in gateway
+
+
+def _tool_turn(arguments):
+    """The second round of a tool conversation, as an OpenAI caller sends it."""
+    call = {"id": "call_1", "type": "function", "function": {"name": "weather"}}
+    call["function"]["arguments"] = arguments
+    return [
+        {"role": "user", "content": "weather in Paris?"},
+        {"role": "assistant", "content": None, "tool_calls": [call]},
+        {"role": "tool", "tool_call_id": "call_1", "content": "18C"},
+    ]
+
+
+def _sent_arguments(backend, messages, *, stream=False):
+    body = upstream._chat_body(
+        backend,
+        1024,
+        messages,
+        stream=stream,
+        tools=_tool_list(),
+        options=None,
+        span_attrs=None,
+    )
+    return body["messages"][1]["tool_calls"][0]["function"]["arguments"]
+
+
+@pytest.mark.parametrize("stream", [False, True])
+def test_an_ollama_backend_gets_tool_arguments_as_an_object(backend, stream):
+    messages = _tool_turn('{"city": "Paris"}')
+
+    assert _sent_arguments(backend, messages, stream=stream) == {"city": "Paris"}
+    # The caller's own messages are what capture and a fallback read.
+    assert messages == _tool_turn('{"city": "Paris"}')
+
+
+@pytest.mark.parametrize(
+    ("sent", "expected"),
+    [("", {}), ({"city": "Paris"}, {"city": "Paris"}), ("{oops", "{oops"), ("[1]", "[1]")],
+)
+def test_ollama_argument_shapes(backend, sent, expected):
+    assert _sent_arguments(backend, _tool_turn(sent)) == expected
+
+
+def test_an_openai_backend_keeps_tool_arguments_as_a_string(openai_backend):
+    assert _sent_arguments(openai_backend, _tool_turn('{"city": "Paris"}')) == '{"city": "Paris"}'
