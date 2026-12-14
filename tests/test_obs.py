@@ -684,3 +684,39 @@ def test_sentry_traces_every_request_by_default():
     from app.config import Settings
 
     assert Settings().sentry_traces_sample_rate == 1.0
+
+
+async def test_a_trajectory_ledger_gap_reaches_sentry_logs(sentry_capture, monkeypatch):
+    import sentry_sdk
+
+    from app import main
+    from app.trajectory.store import AsyncTrajectoryEmitter
+
+    class FailingStore:
+        async def ingest_many_async(self, payloads):
+            raise OSError("disk text that must not leave the process")
+
+    class Event:
+        event_type = "actor.observed"
+
+        def model_dump(self, **_kwargs):
+            return {"event": "fixture"}
+
+    emitter = AsyncTrajectoryEmitter(FailingStore(), maxsize=1)
+    monkeypatch.setattr(main, "_trajectory_emitter", emitter)
+
+    assert main._emit_trajectory_event(Event()) is True
+    assert main._emit_trajectory_event(Event()) is False
+    await emitter.start()
+    await emitter.stop()
+    sentry_sdk.flush()
+
+    logs = {log["body"]: log for log in sentry_capture.logs}
+    dropped = logs["trajectory.event.dropped"]["attributes"]
+    failed = logs["trajectory.event.persist_failed"]["attributes"]
+    assert dropped["event_type"]["value"] == "actor.observed"
+    assert dropped["dropped"]["value"] == 1
+    assert failed["error_class"]["value"] == "OSError"
+    assert failed["failed"]["value"] == 1
+    assert "disk text" not in str(sentry_capture.logs)
+    assert sentry_capture.events == []

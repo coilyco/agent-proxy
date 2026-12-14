@@ -108,7 +108,9 @@ Sentry carries three things, all off when no DSN is configured:
   `error` stay in the local JSON log, and stdlib records never reach Sentry Logs.
 
 The terminal failures that are the proxy's own (all backends failed, a missed
-deadline, truncated context, a failed stream, an upstream 5xx) log at error. A
-caller-caused refusal stays at warning. Model text is kept out of all three by
+deadline, truncated context, a failed stream, an upstream 5xx) log at error, and
+so does a gap in the trajectory ledger (`trajectory.event.dropped`,
+`trajectory.event.persist_failed`, one line per lost event) so a Sentry log
+alert can count it. A caller-caused refusal stays at warning. Model text is kept out of all three by
 the key scrubber (`SENTRY_USER_DATA_KEYS`), by dropping `request.data` from a
 trace, and by the log allowlist.

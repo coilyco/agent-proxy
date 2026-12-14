@@ -571,7 +571,7 @@ class AsyncTrajectoryEmitter:
                 self.failed += 1
                 self.last_error_class = type(result).__name__
                 record_error("trajectory_event_persist_failed")
-                log.warning(
+                log.error(
                     "trajectory.event.persist_failed",
                     error_class=self.last_error_class,
                     failed=self.failed,
