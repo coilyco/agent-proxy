@@ -25,10 +25,9 @@ Heavy data processing stays off the latency-sensitive request path.
   trajectory assembly, evaluation joins, and dataset materialization.
 
 Around it, **LiteLLM** will own provider protocols, routing, retry, fallback,
-keys, budgets, and cost accounting. **Ward** owns authorization, execution,
-lifecycle, and governance, so Agent Proxy supplies evidence and never becomes an
-execution authority. **SigNoz and OTLP** carry operational traces, logs, and
-metrics, and are deliberately not the durable training-data store.
+keys, budgets, and cost accounting. Agent Proxy supplies evidence and never
+becomes an execution authority. **SigNoz and OTLP** carry operational traces,
+logs, and metrics, and are deliberately not the durable training-data store.
 
 Target architecture and migration dispositions in
 [docs/architecture-v2.md](docs/architecture-v2.md). Independent producers and
@@ -56,8 +55,8 @@ keys, and the SigNoz viewing flow are in
 
 ## The request path
 
-1. A client sends a Deploy-owned logical `<namespace>/<alias>` key plus Ward
-   correlation metadata.
+1. A client sends a Deploy-owned logical `<namespace>/<alias>` key plus optional
+   run correlation metadata.
 2. Agent Proxy validates the route, applies context safety and cheap structural
    checks, and emits operational evidence.
 3. The reliability gateway queues and dispatches through the configured inner

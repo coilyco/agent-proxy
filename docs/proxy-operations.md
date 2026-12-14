@@ -52,10 +52,11 @@ RAG, upskilling). This leg stays tightly the reliability proxy.
 
 ## Trace correlation metadata
 
-Each request can carry ward run metadata in headers, with OpenAI `metadata` as a
-fallback when a client cannot set custom headers. The proxy copies the values
+Each request can carry run metadata in `x-ward-*` headers, a wire name kept after
+Ward retired, with OpenAI `metadata` as a fallback when a client cannot set
+custom headers. The proxy copies the values
 into `RequestTraceContext.extra`, structured logs, and span attributes so
-SigNoz can join proxy traces with ward-run logs.
+SigNoz can join proxy traces with the caller's logs.
 
 Every structured log emitted while an OpenTelemetry span is active also carries
 the current lowercase hexadecimal `trace_id` and `span_id`. The ser8 SigNoz

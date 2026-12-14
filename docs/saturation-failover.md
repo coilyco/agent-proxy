@@ -99,6 +99,6 @@ The caller can now say so outright with `X-Prefer-Backend` - see
 [prefer-backend.md](prefer-backend.md). What is still open on #111 is the
 *shared* version: an admin endpoint pinning a route for every caller until an
 expiry, which fits an operator flipping a switch before a game and sits less
-comfortably with Ward owning authorization.
+comfortably with Agent Proxy holding no authorization authority.
 
 ## See also

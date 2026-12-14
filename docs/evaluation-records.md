@@ -1,8 +1,8 @@
 # Evaluation and annotation records
 
 Evaluation evidence is an append-only projection joined to a materialized
-trajectory and its raw source event. Agent Proxy records evidence. Ward remains
-the authorization and execution authority.
+trajectory and its raw source event. Agent Proxy records evidence and holds no
+authorization or execution authority.
 
 ## Record kinds
 

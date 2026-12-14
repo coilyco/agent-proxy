@@ -7,8 +7,8 @@
 # running container, and confirms the container is still up (no crash / restart
 # loop) afterwards. Any failure prints the container logs and exits non-zero.
 #
-# Requires a reachable Docker daemon. On a daemonless box (a ward feature
-# container, a daemonless CI leg) run ./boot_probe.sh instead - it validates the
+# Requires a reachable Docker daemon. On a daemonless box (a
+# container or a CI leg) run ./boot_probe.sh instead - it validates the
 # same boot path against the frozen runtime deps without the image layer.
 set -euo pipefail
 

@@ -22,7 +22,7 @@ hashes without retaining instructions, skill bodies, private overlays, host
 paths, or credentials. The bundle role and selected skills are observations,
 not execution authority. Consumers must not infer permission from them.
 
-Run the cold-path importer through Ward:
+Run the cold-path importer:
 
 ```text
 just ingest-agent-compose \
@@ -61,17 +61,17 @@ artifacts. It emits metadata-only artifact events plus one content-addressed
 policy-snapshot observation. When both sources are supplied in one batch, every
 audit event links that snapshot through attributes and provenance.
 
-Run the importer through Ward:
+Run the importer:
 
 ```text
 just ingest-guard-data \
   --db <trajectory.sqlite3> \
-  --audit-jsonl <ward-audit.jsonl> \
+  --audit-jsonl <audit.jsonl> \
   --specgen-root <specgen-project>
 ```
 
 Either source may be supplied alone. Optional actor-role and trajectory
-correlation arguments add joins. These events report Ward and cli-guard
+correlation arguments add joins. These events report cli-guard
 decisions. Agent Proxy does not authorize execution, reinterpret a guardfile,
 or grant authority from a correlation field.
 

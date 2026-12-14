@@ -36,10 +36,9 @@ PROXY_TOWER_BASE_URL=http://<tower>:11434 just serve
 TOWER=<tower> just reliability --target both --turns 6 --json docs/reliability_m2.json
 ```
 
-`just reliability` runs `scripts/reliability_loop.py`; bare
-`just reliability` also works via ward's unknown-verb fallback. Args ride after
-`--`. The tower FQDN is resolved at runtime and never written into the artifact
-or this file.
+`just reliability` runs `scripts/reliability_loop.py`. Args ride after `--`.
+The tower FQDN is resolved at runtime and never written into the artifact or
+this file.
 
 ## Run shape
 

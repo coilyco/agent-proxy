@@ -4,8 +4,8 @@
 # Reproduces exactly what the Dockerfile installs and runs - `uv sync --frozen
 # --no-dev` then `python -m app.main` off the resulting .venv - and asserts the
 # process binds, serves /healthz + /v1/models + /metrics, and stays up (no
-# crash). This is the repeatable check for a box with NO Docker daemon (a ward
-# feature container, a daemonless CI leg). test-container.sh is the full image
+# crash). This is the repeatable check for a box with NO Docker daemon (a
+# container or a CI leg). test-container.sh is the full image
 # build+run for a box that has a daemon; both share scripts/probe_endpoints.sh
 # so the endpoint assertions are identical.
 set -euo pipefail

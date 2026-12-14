@@ -34,6 +34,6 @@ Every dependency-ordered issue above has landed.
 - #55 offers request lifecycle evidence to the bounded emitter.
 - #77 - landed - enforces opt-in capture of every field in complete model request and response bodies at the Agent Proxy boundary, with the restricted ser8 deployment and live SigNoz proof complete.
 
-These slices are independently verified and keep Ward as the execution
+These slices are independently verified and take no execution
 authority. Live deployment, access, and cutover gates remain coordinated
 follow-through rather than speculative changes to the current gateway.

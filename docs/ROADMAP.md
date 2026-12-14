@@ -59,7 +59,7 @@ This roadmap is an active work graph, not a ban on later capability work. The ow
 - Use durable raw event retention as the replay source. Do not treat SigNoz or OTLP as the training-data system of record.
 - Make raw and derived data privacy-aware, redacted where required, and access-tiered.
 - Preserve source event ids, schema versions, provenance, content hashes, and transform versions through every derived dataset.
-- Keep Ward as the authorization, execution, lifecycle, recovery, and governance authority.
+- Keep authorization, execution, lifecycle, recovery, and governance authority out of Agent Proxy.
 - Record actual shipped capabilities in `docs/FEATURES.md`. Planning documents must not imply that unimplemented v2 components are landed.
 
 ## Historical context

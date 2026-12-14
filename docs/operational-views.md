@@ -1,4 +1,4 @@
-# Operational views and Ward dossier inputs
+# Operational views and dossier inputs
 
 Agent Proxy exposes internal cold-path views under
 `/v1/trajectory/views/<name>` and evidence-only dossier inputs under
@@ -40,7 +40,7 @@ Versioned contracts cover:
 * **skill_fit** - observed skill selection and use against completion, retry,
   fallback, intervention, and evaluation evidence, by skill, role, harness, and
   model. Selection and observed use are separate facts and are never merged. A
-  selected skill with no matching Ward observation keeps a row flagged
+  selected skill with no matching observed use keeps a row flagged
   `selected_without_observed_use`, since absent evidence and evidence of absence
   are different claims.
 
@@ -48,12 +48,12 @@ Every trajectory row carries repository, issue, workflow, trace, and span joins.
 Trace ids join the durable evidence to OTLP and SigNoz. Those operational
 systems do not become the trajectory store.
 
-## Ward boundary
+## Authority boundary
 
 `agentproxy.ward.dossier-input` version `1.0` contains reliability, evaluation,
 governance correlation, and trace evidence. Its `may_authorize` field is always
-false. Ward alone decides authorization, execution, lifecycle, recovery, and
-governance.
+false. A dossier is evidence, never a decision about authorization, execution,
+lifecycle, recovery, or governance.
 
 ## Access and redaction
 
