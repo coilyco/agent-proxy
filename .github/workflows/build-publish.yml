@@ -51,6 +51,8 @@ jobs:
       packages: write
     steps:
       - uses: actions/checkout@v7
+      - uses: coilyco/.github/actions/image-secret-scan@b560954d97722e1795761353d7e1e64095d7d462
+
       - name: Publish immutable image
         env:
           REGISTRY_USER: ${{ github.actor }}
