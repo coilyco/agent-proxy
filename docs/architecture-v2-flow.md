@@ -5,7 +5,7 @@ Part of [architecture-v2](architecture-v2.md).
 ## Data and request flow
 
 
-1. A harness invokes the OpenAI-compatible surface with a logical route key and available Ward correlation metadata.
+1. A harness invokes the OpenAI-compatible surface with a logical route key and available run correlation metadata.
 2. Agent Proxy validates the mounted route, then performs identity, policy, correlation, context safety, and cheap structural checks.
 3. The commodity gateway sends inference work to the selected provider. The current in-repository gateway remains in this role until issue #41 proves LiteLLM parity.
 4. When body capture is enabled, Agent Proxy captures every field in the
@@ -97,7 +97,7 @@ projections, not the persistence mechanism.
 
 - No current reliability behavior is deleted before the LiteLLM parity spike is accepted.
 - LiteLLM does not absorb Agent Proxy identity, policy, correlation, context safety, or trajectory responsibilities.
-- Agent Proxy does not absorb Ward authorization or execution authority.
+- Agent Proxy does not take on authorization or execution authority.
 - Heavy processing stays off the request path.
 - When capture is enabled, every successful Agent Proxy model response has a
   capture acknowledgement for the complete restricted request and response

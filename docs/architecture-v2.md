@@ -70,9 +70,9 @@ The cold path turns emitted evidence into a governed dataset builder:
 
 Cold-path components may run asynchronously, in workers, or in a separate data service. Their exact deployment and durable storage technology are deliberately deferred to the implementation work.
 
-### Ward
+### Authority outside Agent Proxy
 
-Ward remains the authority for:
+Agent Proxy holds no authority over:
 
 - Authorization.
 - Execution.
@@ -80,7 +80,7 @@ Ward remains the authority for:
 - Recovery.
 - Governance.
 
-Agent Proxy may receive Ward lifecycle and execution evidence, supply controlled dossier inputs, and correlate data with Ward runs. It must not approve actions, execute work, or become a second authority.
+Agent Proxy may receive lifecycle and execution evidence, supply controlled dossier inputs, and correlate data with runs through the `ward.*` fields, a wire name kept after Ward retired. It must not approve actions, execute work, or become a second authority.
 
 ### Operational evidence surfaces
 

@@ -44,7 +44,7 @@ sending it. That is deliberate and it is the cheap half of #111:
 
 - no new surface on a service that has had no authenticated writes
 - no shared state, so two callers cannot disagree with each other
-- `AGENTS.md` keeps holding, since Ward owns authorization and this asks the
+- `AGENTS.md` keeps holding, since this asks the
   proxy for no authority it did not have
 
 The alternative shape - an admin endpoint that pins a route for everyone until

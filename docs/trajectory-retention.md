@@ -20,7 +20,7 @@ The schema and replay API keep a later storage migration possible.
   receipt metadata remain in quarantine.
 
 The endpoint grants no execution authority. Deployment policy controls who can
-reach it, and Ward remains the authorization and lifecycle authority.
+reach it.
 
 Hot-path producers use `AsyncTrajectoryEmitter.emit_nowait()`. The emitter has a
 fixed queue bound, returns `False` instead of waiting when full, and moves the
