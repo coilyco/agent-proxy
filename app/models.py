@@ -25,7 +25,7 @@ class Backend:
     # The backend's OLLAMA_NUM_PARALLEL (issue #33). 1 leaves injection
     # unchanged. Scaling rationale: docs/context-budget-per-model.md.
     num_parallel: int = 1
-    # Capacity state at dispatch (#109). Docs: docs/backend-catalog.md.
+    # Capacity state at dispatch (#109).
     regime: str = "unknown"
     # An OpenAI-dialect gateway whose route Ollama serves, so it can carry
     # reasoning_effort "none" through. See docs/proxy-request-path.md.
@@ -212,7 +212,6 @@ def _backends_for_model(
 
 
 # Catalog (/api/tags) cache. Read once per base URL, successful reads only.
-# Fail-open and re-fetch semantics: docs/backend-catalog.md.
 
 _catalog_cache: dict[str, dict[str, int | None]] = {}
 

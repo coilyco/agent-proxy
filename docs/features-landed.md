@@ -23,8 +23,7 @@ Part of [FEATURES](FEATURES.md).
   emits no per-SSE-chunk `http send` span. Frame count, bytes, total duration,
   and first-token latency ride on the request span instead, so a trace holding a
   streamed turn stays under the backend's per-trace span cap and still renders
-  the work an operator opened it for. See
-  [stream-accounting.md](stream-accounting.md).
+  the work an operator opened it for.
 - **Opt-in complete model I/O capture** - landed - complete normalized request
   and response bodies for non-streaming chat, reconstructed streaming chat,
   text completions, and MCP prompt calls are written to paired structured events
@@ -44,15 +43,14 @@ Part of [FEATURES](FEATURES.md).
   OpenAI-compatible, and Anthropic-style cache usage into the response usage
   block, spans, Prometheus counters, and the trajectory ledger, and keeps a
   provider that reports nothing distinguishable from a measured cache miss. It
-  does not inject cache breakpoints or own a caching policy. See
-  [proxy-prompt-cache.md](proxy-prompt-cache.md).
+  does not inject cache breakpoints or own a caching policy.
 - **Runtime and delivery checks** - landed - SSM-backed configuration, local
   `/healthz`, metrics-only non-generating route readiness, `/metrics`,
   daemonless boot probing, container probing, and a reliability harness. Route
   readiness verifies authenticated LiteLLM control surfaces for hosted routes
   and adds Ollama catalog checks only when the registry declares local physical
   targets. It does not claim that GPU execution or completion validity was
-  proven. See [readiness.md](readiness.md).
+  proven.
 
 - **Versioned trajectory schema package** - landed - Pydantic producer and consumer validation, stable canonical serialization, compatibility fixtures, and a committed JSON Schema implement contract v1. Durable intake is the separate landed retention capability below.
 - **Append-only trajectory retention** - landed - a bounded store validates and idempotently commits raw contract-v1 envelopes to SQLite, retains duplicate and quarantine receipts, blocks mutation with database triggers, and replays into fresh consumers. A bounded emitter keeps storage waits off the model hot path.

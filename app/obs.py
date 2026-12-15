@@ -28,8 +28,6 @@ from .config import get_settings
 if TYPE_CHECKING:
     from sentry_sdk.types import Event
 
-# Prometheus metrics - the leg 04 names plus request-level counters.
-
 llm_requests_total = Counter(
     "llm_requests_total", "Requests accepted by the proxy", ["logical_model", "outcome"]
 )

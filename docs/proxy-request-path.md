@@ -21,8 +21,7 @@ A governed client sends an OpenAI-shaped request carrying a Deploy-owned
 3. **sheds** the request with 429 when it arrived above
    `PROXY_RATE_LIMIT_PER_SECOND` for that route (`app/ratelimit.py`), after
    resolution so an unknown model still 404s without spending a token and before
-   admission so a shed request never occupies the queue. See
-   [admission rate limits](rate-limits.md).
+   admission so a shed request never occupies the queue.
 4. **enqueues** the job on a bounded `asyncio.Queue` and awaits its future
    (`app/queue.py`). A full queue returns HTTP 429 (`llm_queue_depth`,
    `llm_queue_rejected_total`). The `queue.wait` span closes the moment a worker
@@ -35,8 +34,7 @@ A governed client sends an OpenAI-shaped request carrying a Deploy-owned
    walk the fallback chain, retry each live backend with backoff, and validate
    every response. Transport errors trip a per-backend circuit breaker; a merely
    bad generation is rerolled but does not. A settled upstream 4xx is neither
-   retried nor failed over and reaches the caller with its own status - see
-   [upstream error classification](upstream-error-classification.md).
+   retried nor failed over and reaches the caller with its own status.
 6. the **upstream client** (`app/upstream.py`) forwards to the backend's native
    API. Ollama backends use `/api/chat` with `options.num_ctx` injected. OpenAI
    backends like the llama-server gpt-oss target use `/v1/chat/completions`
@@ -91,7 +89,7 @@ string with 400. One that is not a JSON object passes unchanged.
 * `GET /v1/models` - lists enabled logical route keys and hides physical models.
 * `GET /healthz` - liveness for Caddy / k8s probes.
 * `GET /readyz/{namespace}/{alias}` - non-generating structural readiness for one
-  governed logical route. See [readiness.md](readiness.md).
+  governed logical route.
 * `GET /metrics` - prometheus exposition.
 
 Part of [proxy.md](proxy.md). Accepted request headers, their OpenAI

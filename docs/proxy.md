@@ -15,21 +15,9 @@ documents already link to.
 - [Request path and endpoints](proxy-request-path.md)
 - [Trace correlation metadata](proxy-operations.md)
 - [Correlation header and metadata fields](proxy-request-path.md)
-- [Model I/O capture contract](proxy-capture-contract.md)
-- [SigNoz content viewing contract](proxy-prompt-cache.md)
-- [Capture projections](proxy-capture-contract.md)
 - [Response validation](proxy-num-ctx.md)
-- [Upstream error classification](upstream-error-classification.md)
-- [Request deadline and abandoned work](request-deadline.md)
-- [Backend identity and operating regime](backend-catalog.md)
 - [SSE heartbeats](sse-heartbeats.md)
-- [Stream accounting](stream-accounting.md)
-- [Saturation failover](saturation-failover.md)
-- [Saturation stickiness](saturation-failover.md)
 - [Caller backend preference](prefer-backend.md)
-- [Burst probe](burst-probe.md)
-- [Prompt cache accounting](proxy-prompt-cache.md)
-- [Admission rate limits](rate-limits.md)
 - [Auto num_ctx and the NUM_PARALLEL coupling](proxy-num-ctx.md)
 - [Per-model context budget](context-budget-per-model.md)
 - [Running, proving, and metrics](proxy-operations.md)
@@ -42,10 +30,6 @@ Each one names the page that now holds the content.
 ## Trace correlation metadata
 
 Moved to [proxy-trace-correlation.md](proxy-operations.md).
-
-### SigNoz content viewing contract
-
-Moved to [proxy-signoz-viewing.md](proxy-prompt-cache.md).
 
 ## Validation
 

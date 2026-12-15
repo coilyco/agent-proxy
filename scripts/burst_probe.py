@@ -3,8 +3,7 @@
 
 The client half of the burst run that separates the three explanations #105
 could not. It issues real model calls and costs real tokens, so it refuses to
-start without ``--yes``. Read docs/burst-probe.md before running it, and do not
-run it while the rate limiter is enabled.
+start without ``--yes``. Do not run it while the rate limiter is enabled.
 """
 
 from __future__ import annotations
@@ -21,7 +20,7 @@ from typing import Any
 import httpx
 
 # The prompt should not add variance or cost. This measures admission, not
-# generation. Method: docs/burst-probe.md.
+# generation.
 PROMPT = "hi"
 MAX_TOKENS = 1
 
@@ -122,7 +121,7 @@ def _verdict(levels: list[dict[str, Any]]) -> str:
     if any_shed:
         return (
             "SHED: requests were rejected. Confirm the rate limiter was disabled before "
-            "reading this as admission control - see docs/burst-probe.md."
+            "reading this as admission control."
         )
     if rose:
         return (

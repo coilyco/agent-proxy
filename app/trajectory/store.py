@@ -541,8 +541,7 @@ class AsyncTrajectoryEmitter:
         self._worker = None
 
     async def _run(self) -> None:
-        # One transaction per drained batch, never per event
-        # (docs/trajectory-retention.md, teable:coilyco/agent-proxy#8378).
+        # One transaction per drained batch, never per event.
         while True:
             batch = [await self._queue.get()]
             while len(batch) < self.max_batch and batch[-1] is not None:

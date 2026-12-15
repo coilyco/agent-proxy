@@ -104,8 +104,7 @@ regex over English, so a correct turn that simply narrated its work was rerolled
 through every retry and backend and then returned a 502. A validator that
 rejects correct output is worse than no validator. The remaining checks in
 `app.resilience.validate_response` all key off structurally broken output. The
-benchmark harness keeps a `missed_toolcall` rule
-([reliability_baseline.md](reliability_baseline.md)), which is sound there
+benchmark harness keeps a `missed_toolcall` rule (`scripts/reliability_loop.py`), which is sound there
 because the harness knows out-of-band that a tool call was required.
 ## See also
 

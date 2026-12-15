@@ -12,7 +12,7 @@ Implementation: [`app/systemone.py`](../app/systemone.py) for the upstream call,
 - **Failures the proxy makes itself.** 400 for an unreadable body, 404 for a model not on the allowlist, 503 when no key is mounted, 502 when TypeSafe is unreachable or answers a 2xx that is not a JSON object, 504 on a timeout.
 - **A caller deadline only shortens the timeout.** `x-request-deadline-ms` is read the way the chat route reads it, and a timeout it caused is a `deadline_exceeded` outcome instead of `upstream_failed`.
 
-The backend is not an entry in `PROXY_BACKENDS_JSON`. That list is the fallback chain of every chat route, so a Jev entry would become a chat fallback. The shim builds its one backend itself, named `typesafe`, dialect `systemone`, regime `hosted` ([backend-catalog.md](backend-catalog.md)).
+The backend is not an entry in `PROXY_BACKENDS_JSON`. That list is the fallback chain of every chat route, so a Jev entry would become a chat fallback. The shim builds its one backend itself, named `typesafe`, dialect `systemone`, regime `hosted`.
 
 ## `POST /v1/systemone/choice`
 
@@ -74,5 +74,4 @@ An item here is one request. A request with several questions is one item, and `
 
 ## See also
 
-- [backend-catalog.md](backend-catalog.md) - the regime values and the span attributes.
 - [proxy-request-path.md](proxy-request-path.md) - the chat path this sits beside.

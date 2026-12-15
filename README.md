@@ -29,11 +29,6 @@ keys, budgets, and cost accounting. Agent Proxy supplies evidence and never
 becomes an execution authority. **SigNoz and OTLP** carry operational traces,
 logs, and metrics, and are deliberately not the durable training-data store.
 
-Target architecture and migration dispositions in
-[docs/architecture-v2.md](docs/architecture-v2.md). Independent producers and
-consumers implement against
-[docs/trajectory-contract-v1.md](docs/trajectory-contract-v1.md).
-
 ## Model I/O capture is opt-in and all-or-nothing
 
 Body capture defaults off. When enabled, Agent Proxy captures the complete
@@ -112,8 +107,5 @@ MIT. Kai Ase Siren holds the copyright. See [LICENSE](LICENSE).
 
 - [AGENTS.md](AGENTS.md) - agent instructions, ownership boundaries, conventions.
 - [docs/FEATURES.md](docs/FEATURES.md) - inventory of what ships today.
-- [docs/architecture-v2.md](docs/architecture-v2.md) - target stack, data boundaries, privacy model.
-- [docs/trajectory-contract-v1.md](docs/trajectory-contract-v1.md) - the versioned event envelope.
 - [docs/litellm-parity.md](docs/litellm-parity.md) - the standalone decision and cutover blockers.
-- [docs/ROADMAP.md](docs/ROADMAP.md) - sequencing, without treating future work as prohibited.
 - [justfile](justfile) - every dev verb, and `just` alone lists them.

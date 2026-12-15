@@ -58,24 +58,21 @@ class Settings(BaseSettings):
     mcp_allowed_hosts: str = Field(default="127.0.0.1:*,localhost:*,testserver")
     mcp_allowed_origins: str = Field(default="http://127.0.0.1:*,http://localhost:*,http://[::1]:*")
 
-    # Queue / worker sizing (leg 04 step 3).
     queue_maxsize: int = Field(default=100)
     worker_count: int = Field(default=4)
 
     # Admission rate per logical route, sustained (#110). 0 disables shedding.
-    # Burst semantics: docs/rate-limits.md.
     rate_limit_per_second: float = Field(default=1.0, ge=0.0)
     rate_limit_burst: int = Field(default=1, ge=1)
 
     # Seconds an attempt may run before its backend counts as saturated and the
-    # chain advances (#108). 0 disables. Rationale: docs/saturation-failover.md.
+    # chain advances (#108). 0 disables.
     backend_slow_after: float = Field(default=0.0, ge=0.0)
 
     # Seconds between SSE keepalive comments while a state persists (#104).
     # 0 disables them. Wire shape: docs/sse-heartbeats.md.
     heartbeat_interval: float = Field(default=10.0, ge=0.0)
 
-    # Resilience knobs (leg 04 step 4).
     max_retries: int = Field(default=2, description="Retries per backend before falling back")
     retry_base_delay: float = Field(default=0.5, description="Backoff base seconds")
     circuit_fail_threshold: int = Field(
@@ -83,14 +80,14 @@ class Settings(BaseSettings):
     )
     circuit_cooldown: float = Field(default=30.0, description="Seconds a breaker stays open")
     # Saturation is a busy backend, not a broken one, so it sticks on its own
-    # terms (#111). Definitions: docs/saturation-failover.md.
+    # terms (#111).
     saturation_threshold: int = Field(default=2, ge=1)
     saturation_cooldown: float = Field(default=900.0, ge=0.0)
     request_timeout: float = Field(
         default=600.0, description="Per-backend upstream timeout seconds"
     )
     # Wall clock for one caller request across every attempt and fallback (#112).
-    # 0 disables it. Rationale: docs/request-deadline.md.
+    # 0 disables it.
     request_deadline: float = Field(default=0.0, ge=0.0)
     readiness_timeout: float = Field(
         default=3.0,
@@ -114,7 +111,7 @@ class Settings(BaseSettings):
     context_cost_ceiling: int = Field(default=0, ge=0)
 
     # The operating regime every backend reports unless its spec overrides it
-    # (#109). Values and who sets them: docs/backend-catalog.md.
+    # (#109).
     backend_regime: str = Field(default="unknown")
 
     # Must match the backend's real OLLAMA_NUM_PARALLEL (issue #33).
@@ -126,7 +123,6 @@ class Settings(BaseSettings):
     context_truncation_tolerance: float = Field(default=0.15)
     fail_on_context_truncation: bool = Field(default=False)
 
-    # Observability wiring (leg 04 step 1).
     sentry_dsn: str = Field(default="")
     # Share of requests Sentry keeps as a trace. Sizing: docs/proxy.md.
     sentry_traces_sample_rate: float = Field(default=1.0, ge=0.0, le=1.0)
