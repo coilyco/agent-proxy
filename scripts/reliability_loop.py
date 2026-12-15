@@ -5,7 +5,6 @@ Runs against ``--target direct``, ``proxy`` or ``both`` and scores each response
 with the proxy's own ``resilience.validate_response``. Emits a reliability
 percentage and a failure histogram, and ``--json PATH`` writes the durable
 artifact. Run it as ``TOWER=<host> just reliability --target both --turns 6``.
-Target meanings and the artifact contract: docs/reliability_baseline.md.
 """
 
 from __future__ import annotations

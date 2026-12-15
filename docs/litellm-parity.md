@@ -24,11 +24,11 @@ belong at the commodity gateway boundary:
 * centralized routing configuration
 
 Embedding the SDK would make Agent Proxy own the commodity gateway process,
-configuration, and lifecycle again. That contradicts
-[`architecture-v2.md`](architecture-v2.md).
+configuration, and lifecycle again. That contradicts the
+ownership split in the README.
 The selected boundary returns cost, token, retry, fallback, latency, and finish
 facts into the versioned
-[`trajectory-contract-v1.md`](trajectory-contract-v1.md) model-execution fields.
+trajectory contract's model-execution fields (`app/trajectory/`).
 
 Primary sources:
 

@@ -501,7 +501,7 @@ def _context_window_exceeded(
 
 
 # The caller's own budget, in milliseconds. It may only shorten the configured
-# deadline. Both spellings, because callers disagree. docs/request-deadline.md.
+# deadline. Both spellings, because callers disagree.
 _DEADLINE_HEADERS = ("x-request-deadline-ms", "x-request-timeout-ms")
 
 
@@ -844,7 +844,7 @@ class StreamAccounting:
 
     Chunk-level spans cost one span per SSE frame and say nothing individually,
     which buried real work past the backend's per-trace span cap (#140). The
-    same four numbers live here instead. Rationale: docs/stream-accounting.md.
+    same four numbers live here instead.
     """
 
     def __init__(self, started: float) -> None:

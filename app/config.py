@@ -63,12 +63,11 @@ class Settings(BaseSettings):
     worker_count: int = Field(default=4)
 
     # Admission rate per logical route, sustained (#110). 0 disables shedding.
-    # Burst semantics: docs/rate-limits.md.
     rate_limit_per_second: float = Field(default=1.0, ge=0.0)
     rate_limit_burst: int = Field(default=1, ge=1)
 
     # Seconds an attempt may run before its backend counts as saturated and the
-    # chain advances (#108). 0 disables. Rationale: docs/saturation-failover.md.
+    # chain advances (#108). 0 disables.
     backend_slow_after: float = Field(default=0.0, ge=0.0)
 
     # Seconds between SSE keepalive comments while a state persists (#104).
@@ -83,14 +82,14 @@ class Settings(BaseSettings):
     )
     circuit_cooldown: float = Field(default=30.0, description="Seconds a breaker stays open")
     # Saturation is a busy backend, not a broken one, so it sticks on its own
-    # terms (#111). Definitions: docs/saturation-failover.md.
+    # terms (#111).
     saturation_threshold: int = Field(default=2, ge=1)
     saturation_cooldown: float = Field(default=900.0, ge=0.0)
     request_timeout: float = Field(
         default=600.0, description="Per-backend upstream timeout seconds"
     )
     # Wall clock for one caller request across every attempt and fallback (#112).
-    # 0 disables it. Rationale: docs/request-deadline.md.
+    # 0 disables it.
     request_deadline: float = Field(default=0.0, ge=0.0)
     readiness_timeout: float = Field(
         default=3.0,
@@ -114,7 +113,7 @@ class Settings(BaseSettings):
     context_cost_ceiling: int = Field(default=0, ge=0)
 
     # The operating regime every backend reports unless its spec overrides it
-    # (#109). Values and who sets them: docs/backend-catalog.md.
+    # (#109).
     backend_regime: str = Field(default="unknown")
 
     # Must match the backend's real OLLAMA_NUM_PARALLEL (issue #33).

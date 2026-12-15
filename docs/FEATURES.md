@@ -10,7 +10,6 @@ Status legend:
 ## Contents
 
 - [Landed capabilities](features-landed.md)
-- [Planned work and references](features-planned.md)
 
 ## See also
 

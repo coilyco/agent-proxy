@@ -8,16 +8,6 @@ categories:
     prefix: agent-proxy-
     enforce_status: false
 
-  - id: litellm
-    kind: exact
-    exact: litellm
-    enforce_status: false
-
-  - id: ollama
-    kind: exact
-    exact: ollama
-    enforce_status: false
-
   - id: repo
     kind: prefix
     prefix: repo-

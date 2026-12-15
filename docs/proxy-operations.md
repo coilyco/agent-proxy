@@ -26,8 +26,7 @@ emits a reliability percentage and failure histogram. `--target both` runs the
 `direct` baseline and the `proxy` after in one pass and prints the comparison;
 `--json PATH` writes a durable, machine-readable artifact (stable schema, no FQDN
 inside) so a future before/after check re-runs the same command and diffs the
-JSON. The measured result and its reproduction command live in
-`docs/reliability_baseline.md`. Both scripts resolve the tower via `TOWER` /
+JSON. Both scripts resolve the tower via `TOWER` /
 `PROXY_TOWER_BASE_URL` / SSM and never write the FQDN into a file.
 
 ## Metrics
@@ -41,7 +40,7 @@ JSON. The measured result and its reproduction command live in
 `llm_prompt_cache_miss_tokens_total`, `llm_prompt_cache_write_tokens_total`.
 
 The three prompt-cache counters publish only for a provider that accounts for
-caching. See [proxy-prompt-cache.md](proxy-prompt-cache.md).
+caching.
 
 ## Out of scope here
 

@@ -11,16 +11,13 @@ Agent Proxy is the **observation, trajectory collection, and data-processing pla
 Read before changing anything here:
 
 - [`README.md`](README.md) explains the current product charter and what is implemented today.
-- [`docs/architecture-v2.md`](docs/architecture-v2.md) defines ownership boundaries and the migration inventory.
-- [`docs/trajectory-contract-v1.md`](docs/trajectory-contract-v1.md) is the producer and consumer contract for trajectory events.
-- [`docs/ROADMAP.md`](docs/ROADMAP.md) and [`docs/work-graph.md`](docs/work-graph.md) define the dependency-ordered implementation work.
 
 The aosh build documents remain evidence for the delivered reliability behavior. They are not a prohibition on the v2 work in this repository.
 
 ## Project shape
 
 - **`app/`** - the service. Request path, resilience policy, upstream clients, body capture, and the `app/trajectory/` package for the event contract and storage.
-- **`docs/`** - the design and contract documents listed above.
+- **`docs/`** - the design and operations documents.
 - **`tests/`** - pytest suites mirroring the `app/` modules.
 - **`scripts/`** - tracked programs invoked by workflows and `just` recipes, never inlined into a workflow step.
 
@@ -55,7 +52,6 @@ There is no Makefile. Each recipe runs its command directly through uv.
 
 - **coilyco-bridge/deploy** deploys this service to ser8 and owns the mounted route registry. It references this repository without this repository referencing it.
 - **coilyco-bridge/agentic-os-hardware#36** is the canonical companion architecture decision. Keep this repository aligned with it.
-- [`docs/trajectory-contract-v1.md`](docs/trajectory-contract-v1.md) is the producer and consumer contract other services build against.
 
 ## Release
 

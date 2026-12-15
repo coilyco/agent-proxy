@@ -15,7 +15,6 @@ from typing import Any
 from .obs import InstrumentedAction, emit_instrumented_action, llm_truncation_avoided_total
 
 # Per-message overhead approximating the chat template's role/delimiter tokens.
-# Tokenizer-approximation rationale: docs/backend-catalog.md.
 _PER_MESSAGE_OVERHEAD = 4
 
 # Safe fraction of num_ctx a prompt may fill before the guard trims.

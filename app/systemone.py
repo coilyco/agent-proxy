@@ -18,7 +18,7 @@ from .config import get_settings
 
 BACKEND_NAME = "typesafe"
 BACKEND_DIALECT = "systemone"
-# TypeSafe's capacity is not the fleet's to observe. See docs/backend-catalog.md.
+# TypeSafe's capacity is not the fleet's to observe.
 BACKEND_REGIME = "hosted"
 # What the official SDKs read back to pace a retry.
 _PACING_HEADERS = ("retry-after", "retry-after-ms")

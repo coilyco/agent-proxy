@@ -451,7 +451,7 @@ def _chat_body(
     else:
         body.update(_openai_options(options))
         # OpenAI-compatible streaming omits the usage block unless asked, and the
-        # cache attributes derive from it. See docs/proxy-prompt-cache.md.
+        # cache attributes derive from it.
         if stream:
             body["stream_options"] = {"include_usage": True}
         if inject:
@@ -800,7 +800,7 @@ async def chat_stream(
                     )
                 elif payload.get("usage"):
                     # Usage arrives in a trailing chunk of its own, after the
-                    # finish_reason one. See docs/proxy-prompt-cache.md.
+                    # finish_reason one.
                     terminal_result = fold_stream_usage(
                         terminal_result, payload, backend.ollama_tag
                     )

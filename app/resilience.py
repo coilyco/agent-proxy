@@ -3,8 +3,6 @@
 Wraps upstream dispatch with response validation, retry with backoff, a fallback
 chain across backends, and a per-backend circuit breaker. Transport and HTTP
 errors count against a breaker, a bad generation only triggers a reroll.
-
-Policy detail and metric names: docs/upstream-error-classification.md.
 """
 
 from __future__ import annotations
@@ -597,13 +595,13 @@ async def dispatch(
                             model, trace_ctx, backend, attempt_span, retries, passed_over
                         ) from exc
                     # Slow, not spent: the backend is the problem, so advance
-                    # the chain. docs/saturation-failover.md.
+                    # the chain.
                     last_error = str(_saturated(model, trace_ctx, backend, attempt_span))
                     break
                 except UpstreamStatusError as exc:
                     if not is_retryable_status(exc.status_code):
                         # Settled about a body that will not change, and the
-                        # backend answered. docs/upstream-error-classification.md.
+                        # backend answered.
                         breakers.record_success(backend)
                         log.warning(
                             "dispatch.request_rejected",
@@ -902,7 +900,7 @@ async def dispatch_stream(
                 span_attrs=trace_attrs,
             )
             # Only time to the first chunk is bounded. Generation that has
-            # started is progress. docs/saturation-failover.md.
+            # started is progress.
             async for chunk in _first_chunk_bounded(stream, _slow_after(deadline)):
                 if first:
                     first = False
