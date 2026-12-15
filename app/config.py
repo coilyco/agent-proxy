@@ -58,7 +58,6 @@ class Settings(BaseSettings):
     mcp_allowed_hosts: str = Field(default="127.0.0.1:*,localhost:*,testserver")
     mcp_allowed_origins: str = Field(default="http://127.0.0.1:*,http://localhost:*,http://[::1]:*")
 
-    # Queue / worker sizing (leg 04 step 3).
     queue_maxsize: int = Field(default=100)
     worker_count: int = Field(default=4)
 
@@ -74,7 +73,6 @@ class Settings(BaseSettings):
     # 0 disables them. Wire shape: docs/sse-heartbeats.md.
     heartbeat_interval: float = Field(default=10.0, ge=0.0)
 
-    # Resilience knobs (leg 04 step 4).
     max_retries: int = Field(default=2, description="Retries per backend before falling back")
     retry_base_delay: float = Field(default=0.5, description="Backoff base seconds")
     circuit_fail_threshold: int = Field(
@@ -125,7 +123,6 @@ class Settings(BaseSettings):
     context_truncation_tolerance: float = Field(default=0.15)
     fail_on_context_truncation: bool = Field(default=False)
 
-    # Observability wiring (leg 04 step 1).
     sentry_dsn: str = Field(default="")
     # Share of requests Sentry keeps as a trace. Sizing: docs/proxy.md.
     sentry_traces_sample_rate: float = Field(default=1.0, ge=0.0, le=1.0)
