@@ -59,4 +59,3 @@ than mysterious. Which backend actually served is already on the spans as
 `agentproxy.backend`.
 
 ## See also
-
